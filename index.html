@@ -66,6 +66,10 @@ h2{font-size:19px;margin:4px 0 8px}h3{font-size:16px;margin:14px 0 6px}
 .big{font-size:24px;font-weight:700}.green{color:var(--green)}.muted{color:var(--sub);font-size:13px}
 .steps{list-style:none;padding:0;margin:8px 0}.steps li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eee}
 .steps svg{width:26px;height:26px;flex:none}
+.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.modes button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:60px;border-radius:14px;background:var(--chip);padding:4px 2px;font-size:12.5px;line-height:1.15}
+.modes button b{font-size:22px;line-height:1}.modes button .t{font-weight:700;font-size:13px}
+.modes button.on{background:#e8f0fe;color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue)}.modes button.na{opacity:.45}
 .seg{display:inline-flex;flex-wrap:wrap;background:var(--chip);border-radius:24px;padding:3px}.seg button{min-height:38px;background:none;padding:0 12px}.seg .on{background:#fff;box-shadow:0 1px 3px #0003;color:var(--blue);font-weight:700}
 .tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:6px 0}.tools button{background:var(--chip);border-radius:12px;font-size:12px;padding:4px 2px;min-height:52px;line-height:1.2}.tools .on{background:var(--blue);color:#fff;font-weight:700}
 .ctx{background:#f8f9fa;border-radius:12px;padding:10px;margin:6px 0}
@@ -196,7 +200,8 @@ const ICON_CATS=[
  ['Transport',['🚚','🚛','🚆','🚉','⛽','🏗️','🚜','🚌','🚗','🛞']],
  ['Utilities & process',['⚡','🔥','💨','🗼','🚰','🌀','🔌','🌳','📡','🧯']]];
 const COLORS=['#455a64','#1e88e5','#e53935','#fb8c00','#00897b','#795548','#5c6bc0','#424242','#b8913a','#9e9e9e'];
-const DEFAULT_MPU=1.2,SPEEDS={drive:20/3.6,walk:5/3.6};
+const DEFAULT_MPU=1.2,SPEEDS={drive:20/3.6,walk:5/3.6},VSPD={truck:15,car:20,bike:20,walk:5};
+const SPD=(m,v)=>{m=m||CFG.mode;v=v||CFG.veh;return(m==='walk'?VSPD.walk:VSPD[v]||20)/3.6};
 
 /* ===================== DEFAULT DATA ===================== */
 const YN={gate:[70,90],j1:[380,90],t1:[560,90],t2:[640,150],t3:[760,150],t4:[830,150],coal:[900,90],j2:[380,250],a1:[500,250],a2:[640,250],a3:[760,250],a4:[900,250],e1:[900,330],
@@ -536,7 +541,14 @@ function arrow(type,col='#fff'){const st=`fill="none" stroke="${col}" stroke-wid
 const sheet=$('#sheet');
 const fmtM=m=>m>=1000?(m/1000).toFixed(1)+' km':Math.round(m)+' m';
 const roundM=m=>m>60?Math.round(m/10)*10:Math.max(5,Math.round(m/5)*5);
-const mins=m=>Math.max(1,Math.round(m/SPEEDS[CFG.mode]/60));
+const mins=m=>Math.max(1,Math.round(m/SPD()/60));
+const MODES=[['truck','🚛','Heavy / truck'],['car','🚗','Car / jeep'],['bike','🏍️','2-wheeler'],['walk','🚶','Walk']];
+const curMode=()=>CFG.mode==='walk'?'walk':CFG.veh;
+function setMode(k){if(k==='walk')CFG.mode='walk';else{CFG.mode='drive';CFG.veh=k}saveCfg();BLKkey=''}
+function modeBar(id){const keepM=CFG.mode,keepV=CFG.veh,act=curMode();
+ const cells=MODES.map(([k,ic,nm])=>{let t='';if(id){if(k==='walk')CFG.mode='walk';else{CFG.mode='drive';CFG.veh=k}BLKkey='';const r=routeFrom(id);t=r?Math.max(1,Math.round(r.total*MPU()/SPD()/60))+' min':'No route';CFG.mode=keepM;CFG.veh=keepV;BLKkey=''}
+  return`<button data-m="${k}" class="${act===k?'on':''}${t==='No route'?' na':''}" aria-label="${nm}" aria-pressed="${act===k}"><b>${ic}</b><span${id?' class="t"':''}>${id?t:nm}</span></button>`});
+ return`<div class="modes" id="modeSeg" role="group" aria-label="Travelling by">${cells.join('')}</div>`}
 function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2800)}
 function setChrome(navMode){document.body.classList.toggle('navm',!!navMode);$('#top').classList.toggle('hidden',navMode);$('#banner').classList.toggle('hidden',!navMode);$('#speed').classList.toggle('hidden',!navMode);$('#fabs').classList.toggle('hidden',state==='edit');if(!navMode){['#then','#recenter','#warn'].forEach(s=>$(s).classList.add('hidden'))}}
 function drawRoute(r,fromD=0){const g=$('#route'),pins=$('#pins');if(!g)return;MAP.places.forEach(p=>{const el=document.getElementById('r_'+p.id);if(el)el.setAttribute('stroke',r&&p.id===r.dest.id?'#d93025':(p.sh==='none'?'none':'#fff'))});
@@ -554,6 +566,7 @@ function hero(){const g=gmaps();return`<div class="hero">${CUR.photo?`<img src="
 function home(){state='home';sel=null;nav.route=null;OPT={};sheet.classList.remove('ed');setChrome(false);buildWorld();
  const vis=MAP.places.filter(p=>!p.hide);if(fromId==='__gps'&&!(GPS&&GPS.m))fromId=null;if(fromId!=='__gps'&&!P(fromId))fromId=(P(MAP.start)||vis[0]||{}).id;if(gpsOK())ensureWatch();
  sheet.innerHTML=`<div class="handle"></div>${welcomeCard()}${hero()}`+(vis.length?`<h2 style="margin-top:10px">Where do you want to go?</h2>
+ <div class="lbl">Travelling by</div>${modeBar()}
  <div class="lbl">You are at</div><select id="fromSel">${gpsOK()?`<option value="__gps" ${fromId==='__gps'?'selected':''}>📍 My current location (GPS)</option>`:''}${vis.map(p=>`<option value="${esc(p.id)}" ${p.id===fromId?'selected':''}>${esc(p.i)} ${esc(p.n)}</option>`).join('')}</select>${fromId==='__gps'?`<div class="muted" id="gpsTxt" style="margin-top:4px">${gpsText()}</div>`:''}
  ${emgOn()?`<button class="ghost" id="emgChip" style="width:100%;margin-top:10px;background:#fce8e6;color:#c5221f;font-weight:700">🆘 Emergency numbers & assembly point</button>`:''}
  <div class="grid">${vis.filter(p=>p.id!==fromId).map(p=>`<button class="dest" data-id="${esc(p.id)}"><span class="dot" style="background:${esc(p.c)}">${placeIcon(p)}</span>${esc(p.n)}</button>`).join('')}</div>
@@ -562,7 +575,7 @@ function home(){state='home';sel=null;nav.route=null;OPT={};sheet.classList.remo
  :`<h2 style="margin-top:10px">Map not set up yet</h2><p class="muted">${isAdmin()?'This plant has no roads or places yet. Upload a layout picture or satellite screenshot and draw the roads in the map editor.':''}</p>${isAdmin()?`<button class="primary" id="setupBtn">✏️ Set up ${esc(CUR.code)} map</button>`:`<p class="muted">The route map for this plant is coming soon. Please ask security at the gate for directions.</p>`}`);
  bindWelcome();const fs=$('#fromSel');if(fs)fs.onchange=e=>{fromId=e.target.value;fromManual=true;home()};const ec=$('#emgChip');if(ec)ec.onclick=emergency;const rc=$('#rxChip');if(rc)rc.onclick=restrList;
  const sb=$('#setupBtn');if(sb)sb.onclick=()=>openPanel('map');
- sheet.querySelectorAll('.dest').forEach(b=>b.onclick=()=>preview(b.dataset.id));
+ sheet.querySelectorAll('.dest').forEach(b=>b.onclick=()=>preview(b.dataset.id));sheet.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);home()});
  requestAnimationFrame(()=>{layoutFloat();fitAll()})}
 function plantPicker(){state='plants';sheet.classList.remove('ed');setChrome(false);
  sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">Choose plant</h2><button class="iconbtn" id="pkX" aria-label="Close">✕</button></div>
@@ -589,7 +602,7 @@ function preview(id){if(id===fromId){toast('You are already at '+P(id).n);return
  <div class="muted">From ${esc(fromLabel())}</div>
  ${P(id).opts&&P(id).opts.length>1?`<button class="ghost" id="chOpt" style="margin-top:6px">🔁 Change: ${esc(optOf(P(id)).n)}</button>`:''}
  <div class="row" style="margin:8px 0"><span class="big green">${mins(m)} min</span><span class="muted">(${fmtM(m)})</span></div>
- <div class="seg" id="modeSeg">${[['truck','🚛 Truck'],['car','🚗 Car'],['bike','🏍️ 2-wheeler'],['walk','🚶 Walk']].map(([k,t])=>`<button data-m="${k}" class="${(CFG.mode==='walk'?'walk':CFG.veh)===k?'on':''}">${t}</button>`).join('')}</div>
+ ${modeBar(id)}
  ${gpsOK()?`<button class="go" id="startGps" style="width:100%;margin-top:12px;font-size:17px;min-height:52px">📍 Start navigation (GPS)</button>
  <div class="row" style="margin-top:8px"><button class="ghost" id="startSim">▶ Demo</button>`:`<div class="row" style="margin-top:12px"><button class="go" id="startSim" style="flex:1">▶ Start (demo)</button><button class="primary" id="startGps" style="flex:1">📍 Live GPS</button></div>
  <div class="row" style="margin-top:8px">`}<span class="muted">Demo speed</span><div class="seg" id="simSeg">${[1,2,4,8].map(k=>`<button data-k="${k}" class="${CFG.sim===k?'on':''}">${k}×</button>`).join('')}</div></div>
@@ -598,7 +611,7 @@ function preview(id){if(id===fromId){toast('You are already at '+P(id).n);return
  ${r.poi&&r.poi.length?`<div class="lbl">On the way</div><div class="row" style="gap:6px">${r.poi.slice(0,12).map(o=>`<span class="ghost" style="background:var(--chip);border-radius:16px;padding:4px 10px;font-size:13px">${esc(o.ic)} ${esc(o.n)}${o.k==='pass'?(o.side==='R'?' ▸':' ◂'):''}</span>`).join('')}${r.poi.length>12?`<span class="muted">+${r.poi.length-12} more</span>`:''}</div>`:''}
  <div class="lbl">Steps</div><ul class="steps">${steps}</ul>`;
  $('#back').onclick=home;{const c=$('#chOpt');if(c)c.onclick=()=>{delete OPT[id];chooseOpt(id)}}
- sheet.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{const k=b.dataset.m;if(k==='walk')CFG.mode='walk';else{CFG.mode='drive';CFG.veh=k}saveCfg();preview(id)});
+ sheet.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{if(b.classList.contains('na')){toast('No route for '+b.getAttribute('aria-label')+' to this place');return}setMode(b.dataset.m);preview(id)});
  sheet.querySelectorAll('#simSeg button').forEach(b=>b.onclick=()=>{CFG.sim=+b.dataset.k;saveCfg();preview(id)});
  $('#startSim').onclick=()=>startNav(false);$('#startGps').onclick=()=>startNav(true);
  requestAnimationFrame(()=>{layoutFloat();fitRoute()})}
@@ -649,7 +662,7 @@ function demoWrongTurn(){const r=nav.route,p=posAt(r,nav.dist),seg=r.segs[p.i];
  const opts=key?(adjacency('walk')[key]||[]).filter(e=>!(nextB&&dist(N(e.to),nextB)<.5)&&dist(N(e.to),seg.a)>.5):[];
  if(!opts.length||dist([p.x,p.y],seg.b)<3){nav.dist=Math.min(r.total,seg.s+seg.len+1);toast('No side road here — try again in a moment');return}
  const pts=[[p.x,p.y],seg.b,N(opts[0].to)],len=dist(pts[0],pts[1])+dist(pts[1],pts[2]);nav.sim={mode:'stray',pts,len,t:0,acc:0};toast('Demo: taking a wrong turn…')}
-function simStep(dt){const S=nav.sim,v=SPEEDS[CFG.mode]*CFG.sim*dt/MPU();S.acc=(S.acc||0)+dt;let pt,h;
+function simStep(dt){const S=nav.sim,v=SPD()*CFG.sim*dt/MPU();S.acc=(S.acc||0)+dt;let pt,h;
  if(S.mode==='stray'){S.t=Math.min(S.len,S.t+v);const l1=dist(S.pts[0],S.pts[1]);const [a,b,t]=S.t<=l1?[S.pts[0],S.pts[1],S.t/(l1||1)]:[S.pts[1],S.pts[2],(S.t-l1)/(S.len-l1||1)];
   pt=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];h=Math.atan2(b[1]-a[1],b[0]-a[0]);
   if(S.acc>=.4){S.acc=0;const was=nav.route;track(pt,h,5);if(nav.route===was&&S.t>=S.len)reroute(pt)}
@@ -659,7 +672,7 @@ function simStep(dt){const S=nav.sim,v=SPEEDS[CFG.mode]*CFG.sim*dt/MPU();S.acc=(
  return null}
 function loop(t){if(!nav.run)return;const dt=Math.min(.1,(t-nav.last)/1000);nav.last=t;
  const sp=!nav.gps&&nav.sim.mode!=='route'?simStep(dt):null;if(!nav.run)return;const r=nav.route;
- if(!nav.gps&&!sp&&nav.sim.mode==='route')nav.dist+=SPEEDS[CFG.mode]*CFG.sim*dt/MPU();
+ if(!nav.gps&&!sp&&nav.sim.mode==='route')nav.dist+=SPD()*CFG.sim*dt/MPU();
  const p=sp||posAt(r,nav.dist);nav.pos=p;nav.hd=nav.hd+ang(p.h-nav.hd)*Math.min(1,dt*5);
  if(follow){cam.rot=-90-nav.hd*180/Math.PI;cam.x=p.x;cam.y=p.y;cam.z=CFG.mode==='walk'?2.6:1.9;cam.sx=VW/2;cam.sy=VH*.66}
  drawRoute(r,sp&&nav.sim.mode==='stray'?0:nav.dist);apply();
@@ -676,7 +689,7 @@ function loop(t){if(!nav.run)return;const dt=Math.min(.1,(t-nav.last)/1000);nav.
  if(s.type==='arrive'){if(remM<=80&&remM>15&&!nav.said.has(idx+'f')&&legM>100){nav.said.add(idx+'f');speak(L.soon(r.dest.n,roundM(remM),L[s.side]),{p:2,ok:()=>nav.run&&nav.route===r&&(s.d-nav.dist)*MPU()>12})}if(remM<=8){arrived();return}}
  else{if(remM<=100&&remM>35&&legM>120&&!nav.said.has(idx+'f')){nav.said.add(idx+'f');speak(L.inm(roundM(remM),txt),{p:2,ok:()=>nav.run&&nav.route===r&&(s.d-nav.dist)*MPU()>30})}
   if(remM<=30&&!nav.said.has(idx+'n')){nav.said.add(idx+'n');speak(txt,{p:3,ok:()=>nav.run&&nav.route===r&&(s.d-nav.dist)*MPU()>-15});try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}}}
- const totM=(r.total-nav.dist)*MPU(),sec=totM/SPEEDS[CFG.mode],at=new Date(Date.now()+sec*1000);
+ const totM=(r.total-nav.dist)*MPU(),sec=totM/SPD(),at=new Date(Date.now()+sec*1000);
  $('#nEta').textContent=Math.max(1,Math.round(sec/60))+' min';$('#nRem').textContent=`${fmtM(totM)} · arrive ${at.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`;
  requestAnimationFrame(loop)}
 function stopNav(){nav.run=false;if(nav.watch!=null){try{navigator.geolocation.clearWatch(nav.watch)}catch(e){}nav.watch=null}try{nav.lock&&nav.lock.release()}catch(e){}nav.lock=null;const me=$('#me');if(me)me.classList.add('hidden');nav.pos=null}
