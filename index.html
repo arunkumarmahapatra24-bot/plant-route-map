@@ -518,13 +518,26 @@ let voices=[];const loadV=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}
 /* Voice queue: urgent phrases (turn now, off route, arrive) cut in at once; stale phrases are dropped, so the voice never lags behind the map */
 const VQ=[];let vBusy=false,vTimer=0;
 function speak(t,o){if((CFG.mute&&!(o&&o.force))||!window.speechSynthesis||!t)return;o=o||{};const it={t,p:o.p==null?2:o.p,ok:o.ok};
- if(it.p>=3){try{speechSynthesis.cancel()}catch(e){}vBusy=false;clearTimeout(vTimer);for(let i=VQ.length-1;i>=0;i--)if(VQ[i].p<3)VQ.splice(i,1)}
+ if(it.p>=3){try{speechSynthesis.cancel()}catch(e){}vCut=Date.now();vBusy=false;clearTimeout(vTimer);for(let i=VQ.length-1;i>=0;i--)if(VQ[i].p<3)VQ.splice(i,1)}
  VQ.push(it);VQ.sort((a,b)=>b.p-a.p);vNext()}
-function vNext(){if(vBusy)return;while(VQ.length){const it=VQ.shift();if(it.ok&&!it.ok())continue;
-  try{const L=LANGS[CFG.lang],u=new SpeechSynthesisUtterance(it.t);u.lang=L.code;
-   const v=voices.find(v=>v.lang.replace('_','-').toLowerCase()===L.code.toLowerCase())||voices.find(v=>v.lang.toLowerCase().startsWith(CFG.lang));if(v)u.voice=v;u.rate=1.02;
-   const done=()=>{if(!vBusy)return;vBusy=false;clearTimeout(vTimer);setTimeout(vNext,120)};u.onend=done;u.onerror=done;
-   vBusy=true;vTimer=setTimeout(done,1500+it.t.length*95);speechSynthesis.speak(u)}catch(e){vBusy=false}return}}
+let vCut=0,vErrSaid=false;
+const vFor=()=>{const L=LANGS[CFG.lang]||LANGS.en;if(!voices.length)loadV();return voices.find(v=>v.lang.replace('_','-').toLowerCase()===L.code.toLowerCase())||voices.find(v=>v.lang.toLowerCase().startsWith(CFG.lang))};
+function vNext(){if(vBusy)return;if(Date.now()-vCut<90){setTimeout(vNext,90);return}
+ while(VQ.length){const it=VQ.shift();if(it.ok&&!it.ok())continue;
+  try{const L=LANGS[CFG.lang]||LANGS.en,u=new SpeechSynthesisUtterance(it.t);u.lang=L.code;const v=vFor();if(v)u.voice=v;u.rate=1.02;u.volume=1;
+   window.__vu=u; /* keep a reference: some phones drop the voice when the utterance is garbage-collected */
+   const done=stuck=>{if(!vBusy)return;vBusy=false;clearTimeout(vTimer);if(stuck===true){try{speechSynthesis.cancel()}catch(e){}vCut=Date.now()}setTimeout(vNext,120)};
+   u.onend=done;u.onerror=e=>{const er=e&&e.error;if(!vErrSaid&&CFG.lang!=='en'&&/language|voice|synthesis/.test(er||'')){vErrSaid=true;toast('⚠ '+LNAME[CFG.lang]+' voice is not installed on this phone — ☰ Menu → 🔊 Test voice')}done(true)};
+   vBusy=true;vTimer=setTimeout(()=>done(true),2500+it.t.length*110);
+   try{speechSynthesis.resume()}catch(e){}
+   speechSynthesis.speak(u)}catch(e){vBusy=false}return}}
+/* Phones only allow speech that starts from a tap: unlock the voice on the first touch, and recover after the app was in the background */
+let vUnlocked=false;
+function vUnlock(){try{if(!window.speechSynthesis)return;speechSynthesis.resume();if(!vUnlocked){vUnlocked=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.rate=2;window.__vu0=u;speechSynthesis.speak(u)}}catch(e){}}
+addEventListener('pointerdown',vUnlock,{capture:true});addEventListener('keydown',vUnlock,{capture:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;try{speechSynthesis.resume()}catch(e){}
+ if(vBusy){vBusy=false;clearTimeout(vTimer);try{speechSynthesis.cancel()}catch(e){}vCut=Date.now();setTimeout(vNext,120)}
+ if(nav.run&&navigator.wakeLock&&(!nav.lock||nav.lock.released))navigator.wakeLock.request('screen').then(l=>nav.lock=l).catch(()=>{})});
 function hush(){VQ.length=0;vBusy=false;clearTimeout(vTimer);try{speechSynthesis.cancel()}catch(e){}}
 const T=()=>LANGS[CFG.lang]||LANGS.en;
 function stepText(s,route){const L=T();if(s.type==='arrive')return L.arrive(route.dest.n,L[s.side]);if(s.type==='depart')return L.dep(s.road);return L[s.type]+(s.same?(L.stay?L.stay(s.road):''):L.onto(s.road))}
@@ -589,7 +602,7 @@ function chooseOpt(id){const p=P(id);state='opt';sel=id;nav.route=null;buildWorl
  sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">${placeIcon(p)} ${esc(p.n)}</h2><button class="iconbtn" id="back" aria-label="Back">✕</button></div>
  <p style="font-size:17px;font-weight:600;margin:10px 0">What are you going for?</p>
  <div class="g2">${p.opts.map(o=>`<button class="dest" data-o="${esc(o.id)}" style="min-height:64px"><span class="dot" style="background:${esc(p.c)}">${esc(o.i||p.i||'📍')}</span><span>${esc(o.n)}</span></button>`).join('')}</div>`;
- $('#back').onclick=home;sheet.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{OPT[id]=b.dataset.o;preview(id)});requestAnimationFrame(()=>{layoutFloat();fitAll()})}
+ sheet.scrollTop=0;$('#back').onclick=home;sheet.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{OPT[id]=b.dataset.o;preview(id)});requestAnimationFrame(()=>{layoutFloat();fitAll()})}
 function preview(id){if(id===fromId){toast('You are already at '+P(id).n);return}
  {const p0=P(id);if(p0&&p0.opts&&p0.opts.length>1&&!p0.opts.some(o=>o.id===OPT[id]))return chooseOpt(id)}
  let r=routeFrom(id);if(!r){if(CFG.mode==='drive'&&routeFrom(id,'walk')){toast('Only reachable on foot — switched to Walk');CFG.mode='walk';saveCfg();return preview(id)}toast('No route found — check the map');return}
@@ -610,6 +623,7 @@ function preview(id){if(id===fromId){toast('You are already at '+P(id).n);return
  ${gg?`<p><a class="muted" href="https://www.google.com/maps/dir/?api=1&destination=${gg[0]},${gg[1]}&travelmode=${CFG.mode==='walk'?'walking':'driving'}" target="_blank" rel="noopener">Open this location in Google Maps ↗</a></p>`:''}
  ${r.poi&&r.poi.length?`<div class="lbl">On the way</div><div class="row" style="gap:6px">${r.poi.slice(0,12).map(o=>`<span class="ghost" style="background:var(--chip);border-radius:16px;padding:4px 10px;font-size:13px">${esc(o.ic)} ${esc(o.n)}${o.k==='pass'?(o.side==='R'?' ▸':' ◂'):''}</span>`).join('')}${r.poi.length>12?`<span class="muted">+${r.poi.length-12} more</span>`:''}</div>`:''}
  <div class="lbl">Steps</div><ul class="steps">${steps}</ul>`;
+ sheet.scrollTop=0;requestAnimationFrame(()=>{sheet.scrollTop=0;const sb=$('#startGps')||$('#startSim');if(sb&&sb.getBoundingClientRect().bottom>innerHeight)sb.scrollIntoView({block:'end',behavior:'smooth'})});
  $('#back').onclick=home;{const c=$('#chOpt');if(c)c.onclick=()=>{delete OPT[id];chooseOpt(id)}}
  sheet.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{if(b.classList.contains('na')){toast('No route for '+b.getAttribute('aria-label')+' to this place');return}setMode(b.dataset.m);preview(id)});
  sheet.querySelectorAll('#simSeg button').forEach(b=>b.onclick=()=>{CFG.sim=+b.dataset.k;saveCfg();preview(id)});
@@ -917,6 +931,7 @@ function visitorMenu(){state='vmenu';sheet.classList.remove('ed');setChrome(fals
  <div class="lbl">Voice language</div><div class="seg" id="vmLang">${Object.entries(LNAME).map(([k,v])=>`<button data-l="${k}" class="${CFG.lang===k?'on':''}">${v}</button>`).join('')}</div>
  <div class="lbl">Announce places on the way</div><div class="seg" id="vmAnn"><button data-a="1" class="${CFG.ann!==false?'on':''}">📢 On</button><button data-a="0" class="${CFG.ann===false?'on':''}">Off</button></div>
  <div class="lbl">Voice guidance</div><div class="seg" id="vmMute"><button data-m="0" class="${CFG.mute?'':'on'}">🔊 On</button><button data-m="1" class="${CFG.mute?'on':''}">🔇 Off</button></div>
+ <button class="ghost" id="vmTest" style="margin-top:8px">🔊 Test voice</button><div class="muted" id="vmVI" style="margin-top:4px"></div>
  <div class="note" style="margin-top:14px"><b>Plant safety rules</b><br>• Speed limit 20 km/h inside the plant<br>• Helmet and safety vest compulsory<br>• Follow signs and the security staff's instructions<br>• Walk only on marked walkways</div>
  ${emgOn()?`<button class="danger" id="vmEmg" style="width:100%;margin-bottom:8px">🆘 Emergency</button>`:''}
  ${installBtn()}
@@ -924,10 +939,14 @@ function visitorMenu(){state='vmenu';sheet.classList.remove('ed');setChrome(fals
  ${indCfg().on?`<button class="ghost" id="vmInd" style="width:100%;margin-bottom:8px">🦺 Safety induction & rules</button>`:''}
  <button class="ghost" id="vmRx" style="width:100%;margin-bottom:8px">🚧 Road restrictions${liveR().length?' ('+liveR().length+' active)':''}</button>
  <button class="ghost" id="vmPlant" style="width:100%">🏭 Change plant</button>
+ <div class="note" id="vmLive" style="margin-top:10px;font-size:13px">${!LIVE.url?'⚪ Live updates: <b>not connected</b> — this phone does not know the live service address, so road restrictions, emergencies and map updates cannot reach it.':LIVE.ok?`🟢 Live updates: <b>connected</b>${LIVE.at?' · checked '+fmtT(LIVE.at):''}<br>Map: ${DB.livever?'published version of '+fmtT(DB.livever):'<b>not published yet</b> (this phone uses the built-in map)'}${DB.dirty?' · ⚠ this phone has unpublished edits':''}<br>Restrictions at ${esc(CUR.code)}: <b>${liveR().length}</b> active${liveR().filter(x=>!x.e&&x.kind!=='caution').length?' (⚠ '+liveR().filter(x=>!x.e&&x.kind!=='caution').length+' not on any road of this phone’s map — publish the map)':''}${liveR().some(x=>x.kind==='caution')?' · caution-only ones do not change the route':''} · Travelling by: <b>${esc((MODES.find(m=>m[0]===curMode())||['','',''])[2])}</b>`:'🔴 Live updates: <b>cannot reach the service</b> — check the internet connection.'}</div>
  ${DB.kiosk?'':`<button class="ghost" id="vmAdmin" style="width:100%;margin-top:8px">🔒 Admin login</button>`}`;
  sheet.querySelectorAll('#vmLang button').forEach(b=>b.onclick=()=>{CFG.lang=b.dataset.l;saveCfg();syncVoiceBtns();speak(T().straight);visitorMenu()});
  sheet.querySelectorAll('#vmAnn button').forEach(b=>b.onclick=()=>{CFG.ann=b.dataset.a==='1';saveCfg();visitorMenu()});
  sheet.querySelectorAll('#vmMute button').forEach(b=>b.onclick=()=>{CFG.mute=b.dataset.m==='1';saveCfg();syncVoiceBtns();visitorMenu()});
+ $('#vmTest').onclick=()=>{const box=$('#vmVI');if(!window.speechSynthesis){box.textContent='⚠ This browser has no voice. Open the app in Chrome (Android) or Safari (iPhone).';return}
+  hush();speak(T().straight,{p:3,force:true});const v=vFor(),nm=LNAME[CFG.lang];
+  box.innerHTML=(CFG.mute?'🔇 Voice guidance is OFF — switch it On above. ':'')+(v?`✔ ${esc(nm)} voice found on this phone. If you heard nothing, turn up the <b>media volume</b> and check the phone is not on silent.`:CFG.lang==='en'?'✔ Using the phone’s default voice. If you heard nothing, turn up the <b>media volume</b>.':`⚠ No ${esc(nm)} voice found on this phone. Android: Settings → Text-to-speech → Google → install ${esc(nm)}. iPhone: Settings → Accessibility → Spoken Content → Voices. Or choose English.`)}
  $('#vmX').onclick=home;$('#vmRx').onclick=restrList;const ve=$('#vmEmg');if(ve)ve.onclick=emergency;const vf=$('#vmFb');if(vf)vf.onclick=()=>fbForm(true);bindInstall();const vi=$('#vmInd');if(vi)vi.onclick=()=>openInd(false);$('#vmPlant').onclick=plantPicker;const va=$('#vmAdmin');if(va)va.onclick=adminLogin;requestAnimationFrame(layoutFloat)}
 function adminLogin(){if(DB.kiosk){toast('This is the visitor app — editing is not available');return}state='login';setChrome(false);sheet.classList.remove('ed');const first=!DB.pinh&&!(LIVE.url&&LIVE.ok&&!LIVE.setup);
  sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">🔒 Admin ${first?'setup':'login'}</h2><button class="iconbtn" id="lgX" aria-label="Close">✕</button></div>
