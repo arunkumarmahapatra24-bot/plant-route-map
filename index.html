@@ -943,7 +943,7 @@ function adminLogin(){if(DB.kiosk){toast('This is the visitor app — editing is
 function logout(){unlocked=false;try{sessionStorage.removeItem('prn_admin')}catch(e){}setRoleUI();$('#panel').classList.add('hidden');state='home';home();toast('Logged out — visitor mode')}
 $('#closePanel').onclick=()=>{$('#panel').classList.add('hidden');if(state==='home'||state==='plants')home()};
 const appBase=()=>CFG.url||location.href.split(/[?#]/)[0];
-function linkFor(from){const q=new URLSearchParams({plant:CUR.id,from});if(Object.keys(MAP.g).length)q.set('c',b64e(JSON.stringify({g:MAP.g})));return appBase()+'?'+q.toString()}
+function linkFor(from){const q=new URLSearchParams({plant:CUR.id,from});if(LIVE.url)q.set('srv',LIVE.url);if(Object.keys(MAP.g).length)q.set('c',b64e(JSON.stringify({g:MAP.g})));return appBase()+'?'+q.toString()}
 const ADMIN=['plant','map','gps','qr','ind','live','set'];$('#logoutBtn').onclick=logout;
 function renderPanel(){$('#panelTitle').textContent=`${CUR.code} · Admin`;
  $('#tabs').innerHTML=[['plant','🏭 Plant & company'],['map','🗺️ Map editor'],['gps','📍 GPS setup'],['qr','🔳 QR posters'],['ind','🦺 Induction'],['live','🚧 Live & departments'],['set','⚙️ Settings & download']].map(([k,t])=>`<button data-t="${k}" class="${tab===k?'on':''}">${t}</button>`).join('');
@@ -1047,7 +1047,14 @@ function poster(from){const p=P(from),el=$('#poster');el.classList.remove('hidde
 /* ===================== LIVE SERVICE: shared map + department road restrictions ===================== */
 const LIVE={url:'',ok:false,setup:false,ver:0,restr:[],depts:[],at:0};
 let ADMINPIN=null,DEPT=null,RSEL=[];
-try{LIVE.url=localStorage.getItem('prn_server')||DB.server||''}catch(e){LIVE.url=DB.server||''}
+try{LIVE.url=localStorage.getItem('prn_server')||DB.server||localStorage.getItem('prn_srv_auto')||''}catch(e){LIVE.url=DB.server||''}
+const okSrv=u=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u||'');
+/* Visitor phones learn the live service address from the QR link (?srv=…) or from live.json next to index.html. */
+async function liveBoot(){let u='';try{u=new URLSearchParams(location.search).get('srv')||''}catch(e){}
+ if(!okSrv(u))u='';let admin='';try{admin=localStorage.getItem('prn_server')||''}catch(e){}
+ if(!u&&!admin){try{const r=await fetch('live.json',{cache:'no-store'});if(r.ok){const j=await r.json();if(okSrv(j.server))u=j.server}}catch(e){}}
+ if(u&&!admin&&u!==LIVE.url){LIVE.url=u;try{localStorage.setItem('prn_srv_auto',u)}catch(e){}}
+ await liveSync(true);if(state==='home'&&LIVE.ok)home()}
 try{const c=JSON.parse(localStorage.getItem('prn_restr')||'null');if(c&&c.url===LIVE.url)LIVE.restr=c.restr||[]}catch(e){}
 const KIND={drive:'Closed to vehicles (walking allowed)',truck:'No heavy trucks',all:'Closed to everyone',caution:'Caution — slow down'};
 const KCOL={drive:'#e65100',truck:'#6a1b9a',all:'#212121',caution:'#f9a825'};
@@ -1143,6 +1150,8 @@ function renderLive(B){const st=!LIVE.url?'Not connected':LIVE.ok?(LIVE.setup?'C
  ${LIVE.url&&LIVE.ok&&!LIVE.setup?`<h3>2. Publish the map to everyone</h3><p class="muted">${DB.dirty?'⚠ You have changes on this phone that visitors don\'t have yet.':'Visitors have the same map as this phone.'}${DB.livever?' Last published '+fmtT(DB.livever)+'.':''}</p>
  ${ADMINPIN?'':`<div class="lbl">Admin PIN</div><input id="lvPin" type="password" inputmode="numeric" maxlength="8">`}
  <button class="go" id="lvPub" style="width:100%;margin-top:6px">☁ Publish map (all ${DB.plants.length} plants)</button>
+ <h3>📱 Connect visitor phones</h3><p class="muted">A visitor's phone only gets restrictions, emergencies and your published map if it knows this live service address. Every QR code and link made from this app (☰ → Share) already carries it. For phones that just type the website address, add a file named <b>live.json</b> next to index.html in GitHub with this text:</p>
+ <pre style="white-space:pre-wrap;word-break:break-all;background:#f1f3f4;padding:8px;border-radius:8px;font-size:12px;margin:6px 0">${esc(JSON.stringify({server:LIVE.url}))}</pre><button class="ghost" id="lvJc">📋 Copy live.json text</button>
  <h3>3. Departments</h3><p class="muted">Each department gets its own PIN to report road restrictions. Every restriction is logged in the Google Sheet (who, why, from–until, removed by).</p>
  ${LIVE.depts.map(d=>`<div class="cal"><div><b>${esc(d)}</b></div><button class="ghost" data-dd="${esc(d)}">Remove</button></div>`).join('')||'<p class="muted">No departments yet.</p>'}
  <div class="g2" style="margin-top:6px"><input id="lvDn" placeholder="Department e.g. Safety"><input id="lvDp" type="password" inputmode="numeric" maxlength="8" placeholder="Its PIN (4–8 digits)"></div>
@@ -1151,6 +1160,7 @@ function renderLive(B){const st=!LIVE.url?'Not connected':LIVE.ok?(LIVE.setup?'C
  <h3>🚨 Emergency</h3><button class="danger" id="lvEmg" style="width:100%">🚨 ${LIVE.emg&&LIVE.emg.active?'Emergency ACTIVE — open control':'Declare emergency / mock drill'}</button>
  <h3>5. Usage & visitor feedback</h3><div class="row"><button class="primary" id="lvRep">📊 Report — last 30 days</button><button class="ghost" id="lvRep7">Last 7 days</button></div><div id="repBox"></div>`:''}
  <p class="muted" style="margin-top:14px">Works when the app is opened from its web address (Netlify / GitHub Pages). It cannot reach the live service inside the chat preview.</p>`;
+ {const jc=$('#lvJc');if(jc)jc.onclick=()=>copy(JSON.stringify({server:LIVE.url}))}
  $('#lvC').onclick=async()=>{const u=$('#lvU').value.trim();if(u&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){toast('Paste the Apps Script web app URL');return}
   LIVE.url=u;DB.server=u;try{localStorage.setItem('prn_server',u)}catch(e){}if(!u){LIVE.ok=false;renderPanel();return}toast('Connecting…');await liveSync(true);toast(LIVE.ok?'Connected':'Not reachable — check the URL and that access is "Anyone"');renderPanel()};
  on('lvS','click',async()=>{const a=$('#lvS1').value.trim();if(!/^\d{4,8}$/.test(a)){toast('Use 4 to 8 digits');return}if(a!==$('#lvS2').value.trim()){toast('PINs do not match');return}
@@ -1454,7 +1464,7 @@ async function loadRoll(){const box=$('#ecRoll');if(!box)return;const r=await li
 
 /* ===================== START ===================== */
 addEventListener('resize',resize);
-VW=innerWidth;VH=innerHeight;svg.setAttribute('viewBox',`0 0 ${VW} ${VH}`);setRoleUI();{const g=P(fromId);if(fromManual&&g&&/gate/i.test(g.n))welcome(g)}home();liveSync(true);setTimeout(()=>maybeInd(),500);
+VW=innerWidth;VH=innerHeight;svg.setAttribute('viewBox',`0 0 ${VW} ${VH}`);setRoleUI();{const g=P(fromId);if(fromManual&&g&&/gate/i.test(g.n))welcome(g)}home();liveBoot();setTimeout(()=>maybeInd(),500);
 }
 </script>
 </body>
