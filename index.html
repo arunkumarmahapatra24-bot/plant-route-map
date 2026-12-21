@@ -6,6 +6,9 @@
 <title>Plant Route Navigator</title>
 <meta name="claude:search" content="A Google-Maps-style navigation app for moving around inside cement plant sites, covering several plants. Visitors choose a plant and a destination, see the route on the plant map and get spoken turn-by-turn directions and safety-sign warnings in English, Hindi or Telugu. Admins edit company and plant details, plant photos and locations, and draw roads, railway lines, buildings and safety signs in a map editor, then print QR posters. Also known as a plant route map, site wayfinding app or visitor navigation kiosk.">
 <meta name="theme-color" content="#1a73e8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{color-scheme:light;--blue:#1a73e8;--green:#188038;--ink:#202124;--sub:#5f6368;--line:#dadce0;--chip:#f1f3f4}
 *{box-sizing:border-box;min-width:0}
@@ -30,6 +33,7 @@ input[type=checkbox]{width:22px;height:22px;flex:none}input[type=range]{padding:
 #bArrow svg{width:52px;height:52px;display:block}
 #bDist{font-size:26px;font-weight:700;line-height:1.1}#bText{font-size:17px}
 #then{position:fixed;left:8px;z-index:24;background:#0d652d;color:#fff;border-radius:0 0 12px 12px;padding:6px 14px;font-size:14px}
+#poi{position:fixed;left:8px;z-index:24;background:#263238;color:#fff;border-radius:20px;padding:7px 14px;font-size:14px;font-weight:600;box-shadow:0 2px 6px #0004;max-width:calc(100vw - 16px)}
 #alert{position:fixed;left:8px;right:8px;z-index:26;background:#d93025;color:#fff;border-radius:12px;padding:10px 14px;font-weight:800;font-size:16px;display:flex;gap:10px;align-items:center;box-shadow:0 3px 10px #0005}
 #warn{position:fixed;left:8px;right:8px;z-index:24;background:#fbbc04;color:#202124;border-radius:12px;padding:8px 12px;font-weight:700;display:flex;gap:10px;align-items:center;box-shadow:0 2px 8px #0003}
 #warn svg{width:34px;height:34px;flex:none}
@@ -39,6 +43,14 @@ input[type=checkbox]{width:22px;height:22px;flex:none}input[type=range]{padding:
 #speed{position:fixed;left:10px;z-index:22;width:50px;height:50px;border-radius:50%;background:#fff;border:5px solid #d93025;display:grid;place-items:center;font-weight:800;font-size:18px;box-shadow:0 2px 6px #0003}
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -2px 12px #0003;max-height:54vh;overflow:auto;padding:6px 14px 16px}
 #sheet.ed{max-height:46vh}
+@media (min-width:900px){
+ body.side #sheet{left:12px;right:auto;top:72px;bottom:12px;width:400px;max-height:none;border-radius:16px;box-shadow:0 2px 14px #0003}
+ body.side.emgon #sheet{top:112px}
+ body.side #sheet .handle{display:none}
+ body.side.navm #sheet{top:auto;max-height:46vh}
+ body.side #banner,body.side #warn{right:auto;width:400px;left:12px}
+ body.side #then,body.side #poi{left:12px;max-width:400px}
+}
 .handle{width:40px;height:5px;border-radius:3px;background:#ccc;margin:4px auto 8px}
 h2{font-size:19px;margin:4px 0 8px}h3{font-size:16px;margin:14px 0 6px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
@@ -78,6 +90,20 @@ h2{font-size:19px;margin:4px 0 8px}h3{font-size:16px;margin:14px 0 6px}
 .plant.on{outline:3px solid var(--blue)}
 #qrBox{display:grid;place-items:center;padding:12px;background:#fff;border:1px solid #eee;border-radius:12px;margin:10px 0}
 #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:60;background:#323232;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw}
+#emgA{position:fixed;inset:0;z-index:65;background:#fff;overflow:auto;padding:0 0 24px}
+#emgA .eh{background:#c5221f;color:#fff;padding:16px;text-align:center;animation:eflash 1s steps(2) infinite}
+#emgA.clear .eh{background:#188038;animation:none}#emgA.drill .eh{background:#e37400}
+#emgA .eh b{display:block;font-size:28px;line-height:1.15}#emgA .ebody{padding:0 16px}
+#emgA ol{padding-left:22px;font-size:17px;line-height:1.5}#emgA .ap{background:#e6f4ea;border-radius:14px;padding:12px;margin:12px 0}
+@keyframes eflash{50%{background:#8c1d18}}
+#emgBar{position:fixed;top:0;left:0;right:0;z-index:60;border-radius:0;min-height:40px;background:#c5221f;color:#fff;font-weight:800;font-size:15px;animation:eflash 1s steps(2) infinite}
+body.emgon #top{top:40px}body.emgon #banner{top:48px}
+#ind{position:fixed;inset:0;z-index:50;background:#fff;overflow:auto;padding:0 16px 24px}
+#ind .ih{position:sticky;top:0;background:#fff;padding:12px 0 8px;border-bottom:1px solid #eee;z-index:1}
+#ind .prog{height:6px;border-radius:3px;background:#e8eaed;margin-top:8px;overflow:hidden}#ind .prog i{display:block;height:100%;background:var(--green)}
+#ind .body{font-size:16px;line-height:1.6;white-space:pre-line;margin:12px 0}
+#ind .vid{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;margin:12px 0}#ind .vid iframe,#ind .vid video{position:absolute;inset:0;width:100%;height:100%;border:0}
+#ind .foot{position:sticky;bottom:0;background:#fff;padding:10px 0;display:flex;gap:8px;border-top:1px solid #eee}
 #poster{position:fixed;inset:0;z-index:70;background:#fff;overflow:auto;padding:20px;text-align:center}
 #poster .pv{border:6px solid #f2c200;border-radius:16px;padding:20px;max-width:520px;margin:0 auto}
 #poster h1{color:#c62828;font-size:24px;margin:6px 0}#poster h3{margin:6px 0 14px}
@@ -100,6 +126,7 @@ h2{font-size:19px;margin:4px 0 8px}h3{font-size:16px;margin:14px 0 6px}
 <div id="then" class="hidden"></div>
 <div id="warn" class="hidden"></div>
 <div id="alert" class="hidden" role="alert"></div>
+<div id="poi" class="hidden" aria-live="polite"></div>
 <div id="speed" class="hidden">20</div>
 <div id="fabs">
   <button class="fab hidden" id="recenter">◎ Re-centre</button>
@@ -115,6 +142,9 @@ h2{font-size:19px;margin:4px 0 8px}h3{font-size:16px;margin:14px 0 6px}
   <div id="panelBody"></div>
 </div>
 
+<div id="emgA" class="hidden" role="alertdialog" aria-modal="true" aria-label="Emergency"></div>
+<button id="emgBar" class="hidden"></button>
+<div id="ind" class="hidden" role="dialog" aria-modal="true" aria-label="Safety induction"></div>
 <div id="poster" class="hidden"></div>
 <div id="toast"></div>
 
@@ -203,20 +233,45 @@ const EMBED=/*EMBED*/null/*END*/;
 /* ===================== VOICE PHRASES ===================== */
 const LANGS={
  en:{code:'en-IN',tag:'EN',right:'Turn right',left:'Turn left','slight-right':'Keep slightly right','slight-left':'Keep slightly left',straight:'Continue straight',
-  onto:r=>` onto ${r}`,dep:r=>`Head along ${r}`,inm:(m,s)=>`In ${m} metres, ${s.charAt(0).toLowerCase()+s.slice(1)}`,
+  pass:(p,sd)=>`Passing ${p} on your ${sd}`,cross:'Junction ahead. Continue straight.',railx:'Railway crossing ahead. Stop and look both ways.',pedx:'Pedestrian crossing ahead. Slow down.',emg:ap=>`Emergency! Stop what you are doing. Leave your vehicle at the side of the road, switch off the engine, and walk to ${ap}. Follow the instructions of the security team.`,allclear:'All clear. The emergency is over. You may resume your work.',onto:r=>` onto ${r}`,stay:r=>` to stay on ${r}`,dep:r=>`Head along ${r}`,inm:(m,s)=>`In ${m} metres, ${s.charAt(0).toLowerCase()+s.slice(1)}`,
   soon:(p,m,sd)=>`${p} is ${m} metres ahead, on your ${sd}`,arrive:(p,sd)=>`You have arrived at ${p}. It is on your ${sd}.`,R:'right',L:'left',
   start:(p,d,t)=>`Starting route to ${p}. ${d} metres, about ${t} minute${t==1?'':'s'}. Plant speed limit is 20 kilometres per hour. Please wear your helmet and safety vest.`,
-  off:'You are off route. Recalculating.',turn:'You are going the wrong way. Please turn around.',restr:p=>`Warning. ${p} is a restricted area. Do not enter.`,rail:'Warning. Railway line nearby. Keep away from the track.',offB:'Off route — finding a new way',turnB:'Wrong direction — turn around',then:'Then',arrived:'Arrived'},
+  off:'You are off route. Recalculating.',turn:'You are going the wrong way. Please turn around.',restr:p=>`Warning. ${p} is a restricted area. Do not enter.`,rail:'Warning. Railway line nearby. Keep away from the track.',offB:'Off route — finding a new way',turnB:'Wrong direction — turn around',then:'Then',arrived:'Arrived',welcome:p=>`Welcome to ${p}. The speed limit inside the plant is 20 kilometres per hour.`},
  hi:{code:'hi-IN',tag:'हि',right:'दाएँ मुड़ें',left:'बाएँ मुड़ें','slight-right':'हल्का दाएँ रहें','slight-left':'हल्का बाएँ रहें',straight:'सीधे चलते रहें',
   onto:()=>'',dep:r=>`${r} पर आगे बढ़ें`,inm:(m,s)=>`${m} मीटर बाद, ${s}`,
   soon:(p,m,sd)=>`${p} ${m} मीटर आगे, आपकी ${sd} ओर है`,arrive:(p,sd)=>`आप ${p} पहुँच गए हैं। यह आपकी ${sd} ओर है।`,R:'दाईं',L:'बाईं',
   start:(p,d,t)=>`${p} के लिए मार्ग शुरू। ${d} मीटर, लगभग ${t} मिनट। प्लांट में गति सीमा 20 किलोमीटर प्रति घंटा है। कृपया हेलमेट और सेफ्टी जैकेट पहनें।`,
-  off:'आप मार्ग से हट गए हैं। नया मार्ग खोजा जा रहा है।',turn:'आप गलत दिशा में जा रहे हैं। कृपया वापस मुड़ें।',restr:p=>`चेतावनी। ${p} प्रतिबंधित क्षेत्र है। अंदर न जाएँ।`,rail:'चेतावनी। पास में रेलवे लाइन है। पटरी से दूर रहें।',offB:'मार्ग से हटे — नया रास्ता खोज रहे हैं',turnB:'गलत दिशा — वापस मुड़ें',then:'फिर',arrived:'पहुँच गए'},
+  off:'आप मार्ग से हट गए हैं। नया मार्ग खोजा जा रहा है।',turn:'आप गलत दिशा में जा रहे हैं। कृपया वापस मुड़ें।',restr:p=>`चेतावनी। ${p} प्रतिबंधित क्षेत्र है। अंदर न जाएँ।`,rail:'चेतावनी। पास में रेलवे लाइन है। पटरी से दूर रहें।',offB:'मार्ग से हटे — नया रास्ता खोज रहे हैं',turnB:'गलत दिशा — वापस मुड़ें',then:'फिर',pass:(p,sd)=>`आपकी ${sd} ओर ${p} है`,cross:'आगे चौराहा है। सीधे चलते रहें।',railx:'आगे रेलवे क्रॉसिंग है। रुकें और दोनों तरफ देखें।',pedx:'आगे पैदल क्रॉसिंग है। धीरे चलें।',emg:ap=>`आपातकाल! तुरंत रुकें। वाहन सड़क के किनारे रोकें, इंजन बंद करें और पैदल ${ap} जाएँ। सुरक्षा टीम के निर्देशों का पालन करें।`,allclear:'सब सुरक्षित है। आपातकाल समाप्त हो गया है। आप अपना काम फिर से शुरू कर सकते हैं।',arrived:'पहुँच गए',welcome:p=>`${p} में आपका स्वागत है। प्लांट में गति सीमा 20 किलोमीटर प्रति घंटा है।`},
  te:{code:'te-IN',tag:'తె',right:'కుడివైపు తిరగండి',left:'ఎడమవైపు తిరగండి','slight-right':'కొద్దిగా కుడివైపు ఉండండి','slight-left':'కొద్దిగా ఎడమవైపు ఉండండి',straight:'నేరుగా వెళ్ళండి',
   onto:()=>'',dep:r=>`${r} లో ముందుకు వెళ్ళండి`,inm:(m,s)=>`${m} మీటర్ల తర్వాత, ${s}`,
   soon:(p,m,sd)=>`${p} ${m} మీటర్ల ముందు, మీ ${sd} వైపు ఉంది`,arrive:(p,sd)=>`మీరు ${p} చేరుకున్నారు. ఇది మీ ${sd} వైపు ఉంది.`,R:'కుడి',L:'ఎడమ',
   start:(p,d,t)=>`${p} కు మార్గం ప్రారంభం. ${d} మీటర్లు, సుమారు ${t} నిమిషాలు. ప్లాంట్ వేగ పరిమితి గంటకు 20 కిలోమీటర్లు. దయచేసి హెల్మెట్ మరియు సేఫ్టీ జాకెట్ ధరించండి.`,
-  off:'మీరు మార్గం తప్పారు. కొత్త మార్గం లెక్కిస్తున్నాం.',turn:'మీరు తప్పు దిశలో వెళ్తున్నారు. దయచేసి వెనక్కి తిరగండి.',restr:p=>`హెచ్చరిక. ${p} నిషేధిత ప్రాంతం. లోపలికి వెళ్ళవద్దు.`,rail:'హెచ్చరిక. దగ్గరలో రైల్వే లైన్ ఉంది. పట్టాలకు దూరంగా ఉండండి.',offB:'మార్గం తప్పారు — కొత్త దారి వెతుకుతున్నాం',turnB:'తప్పు దిశ — వెనక్కి తిరగండి',then:'తర్వాత',arrived:'చేరుకున్నారు'}};
+  off:'మీరు మార్గం తప్పారు. కొత్త మార్గం లెక్కిస్తున్నాం.',turn:'మీరు తప్పు దిశలో వెళ్తున్నారు. దయచేసి వెనక్కి తిరగండి.',restr:p=>`హెచ్చరిక. ${p} నిషేధిత ప్రాంతం. లోపలికి వెళ్ళవద్దు.`,rail:'హెచ్చరిక. దగ్గరలో రైల్వే లైన్ ఉంది. పట్టాలకు దూరంగా ఉండండి.',offB:'మార్గం తప్పారు — కొత్త దారి వెతుకుతున్నాం',turnB:'తప్పు దిశ — వెనక్కి తిరగండి',then:'తర్వాత',pass:(p,sd)=>`మీ ${sd} వైపు ${p} ఉంది`,cross:'ముందు కూడలి ఉంది. నేరుగా వెళ్ళండి.',railx:'ముందు రైల్వే క్రాసింగ్ ఉంది. ఆగి రెండు వైపులా చూడండి.',pedx:'ముందు పాదచారుల క్రాసింగ్ ఉంది. నెమ్మదిగా వెళ్ళండి.',emg:ap=>`అత్యవసర పరిస్థితి! వెంటనే ఆగండి. వాహనాన్ని రోడ్డు పక్కన ఆపి, ఇంజిన్ ఆపి, నడుచుకుంటూ ${ap} కు వెళ్ళండి. భద్రతా బృందం సూచనలను పాటించండి.`,allclear:'అంతా సురక్షితం. అత్యవసర పరిస్థితి ముగిసింది. మీరు మీ పనిని కొనసాగించవచ్చు.',arrived:'చేరుకున్నారు',welcome:p=>`${p} కు స్వాగతం. ప్లాంట్‌లో వేగ పరిమితి గంటకు 20 కిలోమీటర్లు.`},
+ or:{code:'or-IN',tag:'ଓ',right:'ଡାହାଣକୁ ବୁଲନ୍ତୁ',left:'ବାମକୁ ବୁଲନ୍ତୁ','slight-right':'ସାମାନ୍ୟ ଡାହାଣକୁ ରୁହନ୍ତୁ','slight-left':'ସାମାନ୍ୟ ବାମକୁ ରୁହନ୍ତୁ',straight:'ସିଧା ଚାଲନ୍ତୁ',
+  onto:()=>'',dep:r=>`${r} ରେ ଆଗକୁ ଯାଆନ୍ତୁ`,inm:(m,s)=>`${m} ମିଟର ପରେ, ${s}`,
+  soon:(p,m,sd)=>`${p} ${m} ମିଟର ଆଗରେ, ଆପଣଙ୍କ ${sd} ପଟେ ଅଛି`,arrive:(p,sd)=>`ଆପଣ ${p} ରେ ପହଞ୍ଚିଗଲେ। ଏହା ଆପଣଙ୍କ ${sd} ପଟେ ଅଛି।`,R:'ଡାହାଣ',L:'ବାମ',
+  start:(p,d,t)=>`${p} ପାଇଁ ରାସ୍ତା ଆରମ୍ଭ। ${d} ମିଟର, ପ୍ରାୟ ${t} ମିନିଟ। ପ୍ଲାଣ୍ଟରେ ଗତି ସୀମା ଘଣ୍ଟା ପ୍ରତି 20 କିଲୋମିଟର। ଦୟାକରି ହେଲମେଟ ଓ ସେଫ୍ଟି ଜ୍ୟାକେଟ ପିନ୍ଧନ୍ତୁ।`,
+  off:'ଆପଣ ରାସ୍ତାରୁ ବାହାରି ଯାଇଛନ୍ତି। ନୂଆ ରାସ୍ତା ଖୋଜାଯାଉଛି।',turn:'ଆପଣ ଭୁଲ ଦିଗରେ ଯାଉଛନ୍ତି। ଦୟାକରି ପଛକୁ ବୁଲନ୍ତୁ।',restr:p=>`ସାବଧାନ। ${p} ନିଷିଦ୍ଧ ଅଞ୍ଚଳ। ଭିତରକୁ ଯାଆନ୍ତୁ ନାହିଁ।`,rail:'ସାବଧାନ। ପାଖରେ ରେଳ ଲାଇନ ଅଛି। ଟ୍ରାକରୁ ଦୂରରେ ରୁହନ୍ତୁ।',
+  offB:'ରାସ୍ତାରୁ ବାହାରେ — ନୂଆ ରାସ୍ତା ଖୋଜୁଛି',turnB:'ଭୁଲ ଦିଗ — ପଛକୁ ବୁଲନ୍ତୁ',then:'ତାପରେ',pass:(p,sd)=>`ଆପଣଙ୍କ ${sd} ପଟେ ${p} ଅଛି`,cross:'ଆଗରେ ଛକ ଅଛି। ସିଧା ଚାଲନ୍ତୁ।',railx:'ଆଗରେ ରେଳ କ୍ରସିଂ ଅଛି। ଅଟକନ୍ତୁ ଓ ଦୁଇ ପଟକୁ ଦେଖନ୍ତୁ।',pedx:'ଆଗରେ ପଦଯାତ୍ରୀ କ୍ରସିଂ ଅଛି। ଧୀରେ ଚାଲନ୍ତୁ।',emg:ap=>`ଜରୁରୀକାଳୀନ ସ୍ଥିତି! ତୁରନ୍ତ ଅଟକନ୍ତୁ। ଗାଡ଼ିକୁ ରାସ୍ତା କଡ଼ରେ ରଖି ଇଞ୍ଜିନ ବନ୍ଦ କରନ୍ତୁ ଏବଂ ଚାଲି ଚାଲି ${ap} କୁ ଯାଆନ୍ତୁ। ସୁରକ୍ଷା ଦଳର ନିର୍ଦ୍ଦେଶ ମାନନ୍ତୁ।`,allclear:'ସବୁ ସୁରକ୍ଷିତ। ଜରୁରୀକାଳୀନ ସ୍ଥିତି ଶେଷ ହୋଇଛି। ଆପଣ କାମ ପୁଣି ଆରମ୍ଭ କରିପାରିବେ।',arrived:'ପହଞ୍ଚିଗଲେ',welcome:p=>`${p} କୁ ସ୍ୱାଗତ। ପ୍ଲାଣ୍ଟରେ ଗତି ସୀମା ଘଣ୍ଟା ପ୍ରତି 20 କିଲୋମିଟର।`},
+ ta:{code:'ta-IN',tag:'த',right:'வலது பக்கம் திரும்பவும்',left:'இடது பக்கம் திரும்பவும்','slight-right':'சற்று வலது பக்கம் செல்லவும்','slight-left':'சற்று இடது பக்கம் செல்லவும்',straight:'நேராக செல்லவும்',
+  onto:()=>'',dep:r=>`${r} வழியாக முன்னேறவும்`,inm:(m,s)=>`${m} மீட்டரில், ${s}`,
+  soon:(p,m,sd)=>`${p} ${m} மீட்டர் முன்னால், உங்கள் ${sd} பக்கம் உள்ளது`,arrive:(p,sd)=>`நீங்கள் ${p} வந்தடைந்தீர்கள். இது உங்கள் ${sd} பக்கம் உள்ளது.`,R:'வலது',L:'இடது',
+  start:(p,d,t)=>`${p} க்கான வழி தொடங்குகிறது. ${d} மீட்டர், சுமார் ${t} நிமிடங்கள். ஆலையில் வேக வரம்பு மணிக்கு 20 கிலோமீட்டர். தயவுசெய்து ஹெல்மெட் மற்றும் பாதுகாப்பு ஜாக்கெட் அணியவும்.`,
+  off:'நீங்கள் வழியை விட்டு விலகிவிட்டீர்கள். புதிய வழி கணக்கிடப்படுகிறது.',turn:'நீங்கள் தவறான திசையில் செல்கிறீர்கள். தயவுசெய்து திரும்பவும்.',restr:p=>`எச்சரிக்கை. ${p} தடை செய்யப்பட்ட பகுதி. உள்ளே செல்ல வேண்டாம்.`,rail:'எச்சரிக்கை. அருகில் ரயில் பாதை உள்ளது. தண்டவாளத்திலிருந்து விலகி இருக்கவும்.',
+  offB:'வழி தவறியது — புதிய வழி தேடுகிறது',turnB:'தவறான திசை — திரும்பவும்',then:'பிறகு',pass:(p,sd)=>`உங்கள் ${sd} பக்கம் ${p} உள்ளது`,cross:'முன்னால் சந்திப்பு உள்ளது. நேராக செல்லவும்.',railx:'முன்னால் ரயில்வே கடவு உள்ளது. நின்று இருபுறமும் பார்க்கவும்.',pedx:'முன்னால் பாதசாரி கடவு உள்ளது. மெதுவாக செல்லவும்.',emg:ap=>`அவசரநிலை! உடனே நிறுத்துங்கள். வாகனத்தை சாலையோரம் நிறுத்தி, இன்ஜினை அணைத்து, நடந்து ${ap} க்கு செல்லுங்கள். பாதுகாப்புக் குழுவின் அறிவுறுத்தல்களைப் பின்பற்றுங்கள்.`,allclear:'அனைத்தும் பாதுகாப்பாக உள்ளது. அவசரநிலை முடிந்தது. நீங்கள் உங்கள் வேலையைத் தொடரலாம்.',arrived:'வந்தடைந்தீர்கள்',welcome:p=>`${p} க்கு வரவேற்கிறோம். ஆலையில் வேக வரம்பு மணிக்கு 20 கிலோமீட்டர்.`},
+ kn:{code:'kn-IN',tag:'ಕ',right:'ಬಲಕ್ಕೆ ತಿರುಗಿ',left:'ಎಡಕ್ಕೆ ತಿರುಗಿ','slight-right':'ಸ್ವಲ್ಪ ಬಲಕ್ಕೆ ಇರಿ','slight-left':'ಸ್ವಲ್ಪ ಎಡಕ್ಕೆ ಇರಿ',straight:'ನೇರವಾಗಿ ಮುಂದುವರಿಯಿರಿ',
+  onto:()=>'',dep:r=>`${r} ಮೂಲಕ ಮುಂದೆ ಸಾಗಿ`,inm:(m,s)=>`${m} ಮೀಟರ್ ನಂತರ, ${s}`,
+  soon:(p,m,sd)=>`${p} ${m} ಮೀಟರ್ ಮುಂದೆ, ನಿಮ್ಮ ${sd} ಬದಿಯಲ್ಲಿದೆ`,arrive:(p,sd)=>`ನೀವು ${p} ತಲುಪಿದ್ದೀರಿ. ಇದು ನಿಮ್ಮ ${sd} ಬದಿಯಲ್ಲಿದೆ.`,R:'ಬಲ',L:'ಎಡ',
+  start:(p,d,t)=>`${p} ಗೆ ಮಾರ್ಗ ಆರಂಭ. ${d} ಮೀಟರ್, ಸುಮಾರು ${t} ನಿಮಿಷ. ಘಟಕದಲ್ಲಿ ವೇಗ ಮಿತಿ ಗಂಟೆಗೆ 20 ಕಿಲೋಮೀಟರ್. ದಯವಿಟ್ಟು ಹೆಲ್ಮೆಟ್ ಮತ್ತು ಸುರಕ್ಷತಾ ಜಾಕೆಟ್ ಧರಿಸಿ.`,
+  off:'ನೀವು ಮಾರ್ಗದಿಂದ ಹೊರಗಿದ್ದೀರಿ. ಹೊಸ ಮಾರ್ಗ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತಿದೆ.',turn:'ನೀವು ತಪ್ಪು ದಿಕ್ಕಿನಲ್ಲಿ ಹೋಗುತ್ತಿದ್ದೀರಿ. ದಯವಿಟ್ಟು ಹಿಂತಿರುಗಿ.',restr:p=>`ಎಚ್ಚರಿಕೆ. ${p} ನಿರ್ಬಂಧಿತ ಪ್ರದೇಶ. ಒಳಗೆ ಹೋಗಬೇಡಿ.`,rail:'ಎಚ್ಚರಿಕೆ. ಹತ್ತಿರದಲ್ಲಿ ರೈಲು ಮಾರ್ಗವಿದೆ. ಹಳಿಯಿಂದ ದೂರವಿರಿ.',
+  offB:'ಮಾರ್ಗ ತಪ್ಪಿದೆ — ಹೊಸ ಮಾರ್ಗ ಹುಡುಕುತ್ತಿದೆ',turnB:'ತಪ್ಪು ದಿಕ್ಕು — ಹಿಂತಿರುಗಿ',then:'ನಂತರ',pass:(p,sd)=>`ನಿಮ್ಮ ${sd} ಬದಿಯಲ್ಲಿ ${p} ಇದೆ`,cross:'ಮುಂದೆ ಜಂಕ್ಷನ್ ಇದೆ. ನೇರವಾಗಿ ಮುಂದುವರಿಯಿರಿ.',railx:'ಮುಂದೆ ರೈಲ್ವೆ ಕ್ರಾಸಿಂಗ್ ಇದೆ. ನಿಲ್ಲಿಸಿ ಎರಡೂ ಕಡೆ ನೋಡಿ.',pedx:'ಮುಂದೆ ಪಾದಚಾರಿ ಕ್ರಾಸಿಂಗ್ ಇದೆ. ನಿಧಾನವಾಗಿ ಹೋಗಿ.',emg:ap=>`ತುರ್ತು ಪರಿಸ್ಥಿತಿ! ತಕ್ಷಣ ನಿಲ್ಲಿಸಿ. ವಾಹನವನ್ನು ರಸ್ತೆಯ ಬದಿಯಲ್ಲಿ ನಿಲ್ಲಿಸಿ, ಎಂಜಿನ್ ಆಫ್ ಮಾಡಿ, ನಡೆದುಕೊಂಡು ${ap} ಗೆ ಹೋಗಿ. ಭದ್ರತಾ ತಂಡದ ಸೂಚನೆಗಳನ್ನು ಪಾಲಿಸಿ.`,allclear:'ಎಲ್ಲವೂ ಸುರಕ್ಷಿತ. ತುರ್ತು ಪರಿಸ್ಥಿತಿ ಮುಗಿದಿದೆ. ನೀವು ನಿಮ್ಮ ಕೆಲಸ ಮುಂದುವರಿಸಬಹುದು.',arrived:'ತಲುಪಿದ್ದೀರಿ',welcome:p=>`${p} ಗೆ ಸ್ವಾಗತ. ಘಟಕದಲ್ಲಿ ವೇಗ ಮಿತಿ ಗಂಟೆಗೆ 20 ಕಿಲೋಮೀಟರ್.`},
+ bn:{code:'bn-IN',tag:'বা',right:'ডান দিকে ঘুরুন',left:'বাঁ দিকে ঘুরুন','slight-right':'সামান্য ডান দিকে থাকুন','slight-left':'সামান্য বাঁ দিকে থাকুন',straight:'সোজা চলুন',
+  onto:()=>'',dep:r=>`${r} ধরে এগিয়ে যান`,inm:(m,s)=>`${m} মিটার পরে, ${s}`,
+  soon:(p,m,sd)=>`${p} ${m} মিটার সামনে, আপনার ${sd} দিকে`,arrive:(p,sd)=>`আপনি ${p} পৌঁছে গেছেন। এটি আপনার ${sd} দিকে।`,R:'ডান',L:'বাঁ',
+  start:(p,d,t)=>`${p} এর পথ শুরু হচ্ছে। ${d} মিটার, প্রায় ${t} মিনিট। প্ল্যান্টে গতিসীমা ঘণ্টায় 20 কিলোমিটার। অনুগ্রহ করে হেলমেট ও সেফটি জ্যাকেট পরুন।`,
+  off:'আপনি পথ থেকে সরে গেছেন। নতুন পথ খোঁজা হচ্ছে।',turn:'আপনি ভুল দিকে যাচ্ছেন। অনুগ্রহ করে ঘুরে যান।',restr:p=>`সতর্কতা। ${p} সংরক্ষিত এলাকা। ভিতরে যাবেন না।`,rail:'সতর্কতা। কাছে রেললাইন আছে। লাইন থেকে দূরে থাকুন।',
+  offB:'পথ থেকে সরে গেছেন — নতুন পথ খুঁজছে',turnB:'ভুল দিক — ঘুরে যান',then:'তারপর',pass:(p,sd)=>`আপনার ${sd} দিকে ${p}`,cross:'সামনে মোড় আছে। সোজা চলুন।',railx:'সামনে রেলক্রসিং আছে। থামুন এবং দুই দিকে দেখুন।',pedx:'সামনে পথচারী পারাপার আছে। ধীরে চলুন।',emg:ap=>`জরুরি অবস্থা! এখনই থামুন। গাড়ি রাস্তার পাশে রেখে ইঞ্জিন বন্ধ করুন এবং হেঁটে ${ap} এ যান। নিরাপত্তা দলের নির্দেশ মেনে চলুন।`,allclear:'সব নিরাপদ। জরুরি অবস্থা শেষ হয়েছে। আপনি আবার কাজ শুরু করতে পারেন।',arrived:'পৌঁছে গেছেন',welcome:p=>`${p} এ স্বাগতম। প্ল্যান্টে গতিসীমা ঘণ্টায় 20 কিলোমিটার।`}};
+const LNAME={en:'English',hi:'हिन्दी',te:'తెలుగు',or:'ଓଡ଼ିଆ',ta:'தமிழ்',kn:'ಕನ್ನಡ',bn:'বাংলা'};
 
 /* ===================== STATE / STORAGE ===================== */
 const $=s=>document.querySelector(s);
@@ -224,9 +279,9 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const uid=p=>p+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
 let state='home',sel=null,tool='move',UNDO=[],REDO=[],LASTREDO=[],sub='',RS={n:'',t:'road',o:false},SG='speed',roadPrev=null,unlocked=false,LOCAL=false,CAL=null,LBL=[],SGN=[];
 const nav={route:null,dist:0,pos:null,hd:0,said:new Set(),run:false,gps:false,watch:null,off:0,lock:null,wrongN:0,cool:{},last2:null,sim:{mode:'route'}};
-let CFG={lang:'en',mute:false,mode:'drive',sim:4,url:''};
+let CFG={lang:'en',mute:false,mode:'drive',veh:'truck',sim:2,url:''};
 try{Object.assign(CFG,JSON.parse(localStorage.getItem('prn_cfg')||'{}'))}catch(e){}
-const saveCfg=()=>{try{localStorage.setItem('prn_cfg',JSON.stringify({lang:CFG.lang,mute:CFG.mute,mode:CFG.mode,sim:CFG.sim,url:CFG.url}))}catch(e){}};
+const saveCfg=()=>{try{localStorage.setItem('prn_cfg',JSON.stringify({lang:CFG.lang,mute:CFG.mute,mode:CFG.mode,veh:CFG.veh,sim:CFG.sim,url:CFG.url,ann:CFG.ann}))}catch(e){}};
 let DB=null;
 try{const s=localStorage.getItem('prn_db');if(s){DB=JSON.parse(s);LOCAL=true}}catch(e){}
 if(!DB){DB=EMBED?JSON.parse(JSON.stringify(EMBED)):defaultDB();
@@ -273,13 +328,16 @@ function segX(a,b,c,d){const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0
  if(((d1>0&&d2<0)||(d1<0&&d2>0))&&((d3>0&&d4<0)||(d3<0&&d4>0))){const t=d1/(d1-d2);return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}return null}
 // which roads are cut by an above-ground pipe or barrier line; recomputed when the map changes
 let BLK=null,BLKkey='';
-function blocks(){const E=liveEdges(),LR=liveR(),key=JSON.stringify(E.map(e=>[e.t,N(e.a),N(e.b)]))+JSON.stringify(LR.map(x=>[x.r.id,x.kind]));if(key===BLKkey&&BLK)return BLK;
+function blocks(){const E=liveEdges(),LR=liveR(),Z0=emgZone(),key=(Z0?JSON.stringify(Z0):'')+JSON.stringify(E.map(e=>[e.t,N(e.a),N(e.b)]))+JSON.stringify(LR.map(x=>[x.r.id,x.kind]));if(key===BLKkey&&BLK)return BLK;
  const cut=E.filter(e=>RT(e.t).blk),m=new Map(),pts=[];
  E.forEach(e=>{if(!RT(e.t).r)return;cut.forEach(c=>{const x=segX(N(e.a),N(e.b),N(c.a),N(c.b));if(x){const lv=RT(c.t).blk;m.set(e,m.get(e)==='all'?'all':lv);pts.push({x,lv})}})});
  LR.forEach(x=>{if(x.e&&(x.kind==='drive'||x.kind==='all'))m.set(x.e,m.get(x.e)==='all'||x.kind==='all'?'all':'drive')});
- BLK={m,pts};BLKkey=key;return BLK}
+ const t=new Set(LR.filter(x=>x.e&&x.kind==='truck').map(x=>x.e));
+ const Z=emgZone();if(Z)E.forEach(e=>{if(RT(e.t).r&&projSeg(Z.c,N(e.a),N(e.b)).d<Z.r)m.set(e,'all')});
+ BLK={m,pts,t};BLKkey=key+(Z?JSON.stringify(Z):'');return BLK}
 const routable=(e,mode)=>{const r=RT(e.t).r;if(!r||e.cl)return false;const b=blocks().m.get(e);if(b==='all')return false;
- if(mode==='walk')return true;return r==='drive'&&!e.nv&&b!=='drive'};
+ if(mode==='walk')return true;if(r!=='drive'||e.nv||b==='drive')return false;
+ if(e.ban&&e.ban.includes(CFG.veh))return false;if(CFG.veh==='truck'&&blocks().t.has(e))return false;return true};
 function adjacency(mode){const A={};for(const k in MAP.nodes)A[k]=[];
  liveEdges().forEach(e=>{if(!routable(e,mode))return;const d=dist(N(e.a),N(e.b)),r=e.n||'the road';A[e.a].push({to:e.b,d,r});if(!(e.o&&mode==='drive'))A[e.b].push({to:e.a,d,r})});return A}
 function dijkstra(s,t,mode){const ADJ=adjacency(mode);if(!ADJ[s]||!ADJ[t])return null;const D={},prev={},Q=new Set(Object.keys(MAP.nodes));for(const k of Q)D[k]=1e12;D[s]=0;
@@ -287,10 +345,16 @@ function dijkstra(s,t,mode){const ADJ=adjacency(mode);if(!ADJ[s]||!ADJ[t])return
   for(const e of ADJ[u]){const nd=D[u]+e.d;if(nd<D[e.to]){D[e.to]=nd;prev[e.to]={u,r:e.r}}}}
  const path=[t],roads=[];let c=t;while(c!==s){if(!prev[c])return null;roads.unshift(prev[c].r);c=prev[c].u;path.unshift(c)}return{path,roads}}
 const ang=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
-function makeRoute(fromNode,destId,startPt,mode=CFG.mode){
- const dest=P(destId);if(!dest||!N(dest.node))return null;const res=dijkstra(fromNode,dest.node,mode);if(!res)return null;
+let OPT={},OPK=null;
+const optOf=p=>p&&p.opts&&p.opts.length?(p.opts.find(o=>o.id===OPT[p.id])||(p.opts.length===1?p.opts[0]:null)):null;
+function makeRoute(fromNode,destId,startPt,mode=CFG.mode,startRoad,viaOver){
+ const d0=P(destId);if(!d0)return null;const o=optOf(d0),stop=o&&N(o.node)?o.node:d0.node;if(!N(stop))return null;
+ const dest=o?Object.assign({},d0,{n:d0.n+' – '+o.n,node:stop,opt:o.id}):d0;
+ const vias=(viaOver!=null?viaOver:(o&&o.via)||[]).filter(v=>N(v));
+ const res={path:[fromNode],roads:[]};let cur=fromNode;
+ for(const t of [...vias,stop]){if(t===cur)continue;const q=dijkstra(cur,t,mode);if(!q)return null;res.path.push(...q.path.slice(1));res.roads.push(...q.roads);cur=t}
  const pts=res.path.map(n=>N(n).slice()),roads=res.roads.slice();
- if(startPt){pts.unshift(startPt);roads.unshift(roads[0]||'the road')}
+ if(startPt){pts.unshift(startPt);roads.unshift(startRoad||roads[0]||'the road')}
  const segs=[];let tot=0;
  for(let i=0;i<pts.length-1;i++){const len=dist(pts[i],pts[i+1]);if(len<0.01)continue;
   segs.push({a:pts[i],b:pts[i+1],len,h:Math.atan2(pts[i+1][1]-pts[i][1],pts[i+1][0]-pts[i][0]),road:roads[i],s:tot});tot+=len}
@@ -298,13 +362,15 @@ function makeRoute(fromNode,destId,startPt,mode=CFG.mode){
  const steps=[{d:0,type:'depart',road:segs[0].road}];
  for(let i=1;i<segs.length;i++){const t=ang(segs[i].h-segs[i-1].h)*180/Math.PI,a=Math.abs(t);
   const type=a<20?'straight':a<55?(t>0?'slight-right':'slight-left'):(t>0?'right':'left');
-  if(type==='straight'&&segs[i].road===segs[i-1].road)continue;steps.push({d:segs[i].s,type,road:segs[i].road})}
+  if(type==='straight'&&segs[i].road===segs[i-1].road)continue;steps.push({d:segs[i].s,type,road:segs[i].road,same:segs[i].road===segs[i-1].road})}
  const last=segs[segs.length-1],cx=dest.r[0]+dest.r[2]/2,cy=dest.r[1]+dest.r[3]/2;
  const cross=Math.cos(last.h)*(cy-last.b[1])-Math.sin(last.h)*(cx-last.b[0]);
  steps.push({d:tot,type:'arrive',side:cross>=0?'R':'L'});
  const r={dest,segs,total:tot,steps,pts:[segs[0].a,...segs.map(s=>s.b)],nodes:res.path};
  r.warn=MAP.signs.filter(s=>s.say).map(s=>{const q=snap(r,s.pt);return q.off<32?{d:q.d,s}:null}).filter(Boolean);
  liveR().filter(x=>x.kind==='caution').forEach(x=>{const q=snap(r,x.p);if(q.off<32)r.warn.push({d:q.d,s:{st:'tri',x:'🚧',n:'Caution: '+x.r.reason,say:'Caution ahead. '+x.r.reason}})});r.warn.sort((a,b)=>a.d-b.d);
+ r.poi=routePois(r,mode,fromNode);
+ let pd=0;r.viaIds=vias;r.viaD=vias.map(v=>{let b={off:1e9,d:pd};r.segs.forEach(sg=>{if(sg.s+sg.len<pd)return;const q=projSeg(N(v),sg.a,sg.b),d=sg.s+q.t*sg.len;if(d>=pd-.5&&q.d<b.off-.01)b={off:q.d,d}});pd=b.d;return b.d});
  return r}
 function posAt(r,d){d=Math.max(0,Math.min(r.total,d));for(let i=0;i<r.segs.length;i++){const s=r.segs[i];if(d<=s.s+s.len||i===r.segs.length-1){const f=(d-s.s)/s.len;
  let h=s.h;const rem=s.s+s.len-d;if(rem<14&&r.segs[i+1])h=s.h+ang(r.segs[i+1].h-s.h)*(1-rem/14)*0.5;
@@ -350,29 +416,35 @@ function building0(p){const [x,y,w,h]=p.r,op=MAP.bg?.6:.85,c=esc(p.c),id=`id="r_
  if(p.sh==='round')return`<ellipse ${id} cx="${x+w/2}" cy="${y+h/2}" rx="${w/2}" ry="${h/2}" fill="${c}" opacity="${op}" stroke="#fff" stroke-width="2"/>`;
  if(p.sh==='none')return`<rect ${id} x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="none" stroke="none" stroke-width="2.5"/>`;
  return`<rect ${id} x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${c}" opacity="${op}" stroke="#fff" stroke-width="2"/>`}
-function buildWorld(){const ed=state==='edit',E=liveEdges(),see=MAP.bg&&MAP.roads==='light';
+function buildWorld(){sideMode();const ed=state==='edit',E=liveEdges(),see=MAP.bg&&MAP.roads==='light';
  const layer=i=>ROADS.map(rt=>{const d=rt.d[i];if(!d)return'';return E.filter(e=>(e.t||'road')===rt.t).map(e=>ln(N(e.a),N(e.b),`stroke="${d[0]}" stroke-width="${d[1]}" ${d[2]?`stroke-dasharray="${d[2]}"`:''} opacity="${d[3]||1}" stroke-linecap="${rt.t==='rail'||rt.t==='fence'?'butt':'round'}"`)).join('')}).join('');
  const arrows=E.filter(e=>e.o).map(e=>{const A=N(e.a),B=N(e.b),h=Math.atan2(B[1]-A[1],B[0]-A[0])*180/Math.PI;return`<path d="M-7 -6 5 0 -7 6z" fill="#fbbc04" transform="translate(${(A[0]+B[0])/2} ${(A[1]+B[1])/2}) rotate(${h})"/>`}).join('');
  let hl='';if(ed&&sel){if(sel.k==='edge'&&MAP.edges[sel.i])hl=ln(N(MAP.edges[sel.i].a),N(MAP.edges[sel.i].b),'stroke="#fbbc04" stroke-width="12" stroke-linecap="round" opacity=".9"');
   if(sel.k==='place'&&P(sel.id)){const r=P(sel.id).r;hl=`<rect x="${r[0]-4}" y="${r[1]-4}" width="${r[2]+8}" height="${r[3]+8}" rx="8" fill="none" stroke="#fbbc04" stroke-width="5"/>`;if(N(P(sel.id).node))hl+=ln([r[0]+r[2]/2,r[1]+r[3]/2],N(P(sel.id).node),'stroke="#fbbc04" stroke-width="3" stroke-dasharray="6 4"')}}
+ if(ed&&sel&&sel.k==='place'&&P(sel.id)&&P(sel.id).opts)P(sel.id).opts.forEach((o,i)=>{const L='ABCDEFGH'[i]||'?';
+  (o.via||[]).forEach((v,j)=>{if(N(v))hl+=`<g transform="translate(${N(v)[0]} ${N(v)[1]})"><circle r="9" fill="#7b1fa2" stroke="#fff" stroke-width="2"/><text y="3.5" font-size="8.5" fill="#fff" text-anchor="middle" font-weight="700">${L}${j+1}</text></g>`});
+  if(N(o.node))hl+=`<g transform="translate(${N(o.node)[0]} ${N(o.node)[1]})"><rect x="-11" y="-11" width="22" height="22" rx="5" fill="#d81b60" stroke="#fff" stroke-width="2"/><text y="4.5" font-size="12" fill="#fff" text-anchor="middle" font-weight="800">${L}</text></g>`});
  world.innerHTML=`<rect x="-40" y="-40" width="${MAP.w+80}" height="${MAP.h+80}" rx="20" fill="#e3ecdd"/><rect x="0" y="0" width="${MAP.w}" height="${MAP.h}" fill="#f4f6f0" stroke="#c5d1bd" stroke-width="3" rx="8"/>
  ${MAP.bg?`<image href="${MAP.bg}" x="0" y="0" width="${MAP.w}" height="${MAP.h}" preserveAspectRatio="none" opacity="${MAP.bgOp}"/>`:''}
  ${!MAP.bg&&!ed?`<g>${trees(E)}</g>`:''}
  <g opacity="${see?.55:1}">${layer(0)}${layer(1)}${layer(2)}${arrows}</g>
- <g>${liveR().map(x=>{const c=x.kind==='all'?'#212121':x.kind==='drive'?'#e65100':'#f9a825';return(x.e?ln(N(x.e.a),N(x.e.b),`stroke="${c}" stroke-width="7" stroke-dasharray="8 6" opacity=".9"`):'')+`<g class="rx" transform="translate(${x.p[0]} ${x.p[1]})"><circle r="11" fill="${c}" stroke="#fff" stroke-width="2.5"/><text y="4.5" font-size="12" text-anchor="middle">🚧</text></g>`}).join('')}
+ ${(()=>{const Z=emgZone();return Z?`<circle cx="${Z.c[0]}" cy="${Z.c[1]}" r="${Z.r}" fill="#d93025" fill-opacity=".22" stroke="#d93025" stroke-width="3" stroke-dasharray="8 5"/><text x="${Z.c[0]}" y="${Z.c[1]+6}" font-size="18" text-anchor="middle">⚠️</text>`:''})()}
+ ${state==='ectl'&&ED.zone?`<circle cx="${ED.zone[0]}" cy="${ED.zone[1]}" r="${ED.m/MPU()}" fill="#d93025" fill-opacity=".15" stroke="#d93025" stroke-width="2" stroke-dasharray="4 4"/>`:''}
+ <g>${liveR().map(x=>{const c=KCOL[x.kind]||'#f9a825';return(x.e?ln(N(x.e.a),N(x.e.b),`stroke="${c}" stroke-width="7" stroke-dasharray="8 6" opacity=".9"`):'')+`<g class="rx" transform="translate(${x.p[0]} ${x.p[1]})"><circle r="11" fill="${c}" stroke="#fff" stroke-width="2.5"/><text y="4.5" font-size="12" text-anchor="middle">🚧</text></g>`}).join('')}
  ${state==='restrict'?RSEL.map(i=>MAP.edges[i]?ln(N(MAP.edges[i].a),N(MAP.edges[i].b),'stroke="#fbbc04" stroke-width="14" stroke-linecap="round" opacity=".85"'):'').join(''):''}
  ${blocks().pts.map(b=>`<g transform="translate(${b.x[0]} ${b.x[1]})"><circle r="9" fill="${b.lv==='all'?'#212121':'#c62828'}" stroke="#fff" stroke-width="2"/><path d="M-4 -4 4 4M4 -4 -4 4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>`).join('')}
+ ${E.filter(e=>e.ban&&e.ban.length&&!e.cl&&!e.nv).map(e=>{const A=N(e.a),B=N(e.b);return`<g transform="translate(${(A[0]+B[0])/2} ${(A[1]+B[1])/2})"><circle r="9" fill="#fff" stroke="#6a1b9a" stroke-width="2.5"/><text y="4" font-size="9" text-anchor="middle">${e.ban.map(v=>({truck:'🚛',car:'🚗',bike:'🏍️'})[v]).join('')}</text><line x1="-6" y1="-6" x2="6" y2="6" stroke="#6a1b9a" stroke-width="2"/></g>`}).join('')}
  ${E.filter(e=>e.cl||e.nv).map(e=>{const A=N(e.a),B=N(e.b);return`<g transform="translate(${(A[0]+B[0])/2} ${(A[1]+B[1])/2})"><circle r="8" fill="${e.cl?'#212121':'#c62828'}" stroke="#fff" stroke-width="2"/><rect x="-4.5" y="-1.4" width="9" height="2.8" fill="#fff"/></g>`}).join('')}</g>
  <g>${MAP.places.map(building).join('')}</g>
  <g>${hl}</g><g id="route"></g><g id="pins"></g><g id="sgns"></g><g id="lbls"></g>
  ${ed?`<g id="handles">${Object.entries(MAP.nodes).map(([k,p])=>`<circle cx="${p[0]}" cy="${p[1]}" r="7" fill="${sel&&sel.k==='node'&&sel.id===k?'#fbbc04':k===roadPrev?'#34a853':'#fff'}" stroke="#1a73e8" stroke-width="2.5"/>`).join('')}</g>`:''}
- <g id="me" class="hidden"></g>`;
+ <g id="here" display="none"><circle class="acc" r="10" fill="#1a73e8" opacity=".14"/><circle r="9" fill="#1a73e8" stroke="#fff" stroke-width="3"/></g><g id="me" class="hidden"></g>`;
  const lblG=$('#lbls'),sg=$('#sgns');
  LBL=MAP.places.map(p=>{const g=document.createElementNS(NS,'g');const w=String(p.n).length*6.3+30;
   const ic=p.img?`<image href="${esc(p.img)}" x="-9" y="-9" width="18" height="18"/>`:`<text y="5" font-size="13" text-anchor="middle">${esc(p.i)}</text>`;
   g.innerHTML=`<g class="full"><rect x="${-w/2}" y="-11" width="${w}" height="22" rx="11" fill="#fff" stroke="${esc(p.c)}" stroke-width="1.5"/><g transform="translate(${-w/2+15} 0) scale(.9)">${ic}</g><text x="${-w/2+26}" y="4.5" font-size="11.5" fill="#202124" font-weight="600">${esc(p.n)}</text></g><g class="ico"><circle r="12" fill="#fff" stroke="${esc(p.c)}" stroke-width="2"/>${ic}</g>`;
   if(!ed&&!p.hide){g.style.cursor='pointer';g.addEventListener('click',()=>{if(state==='home'||state==='preview')preview(p.id)})}
-  lblG.appendChild(g);return{g,x:p.r[0]+p.r[2]/2,y:p.r[1]+p.r[3]/2,id:p.id}});
+  lblG.appendChild(g);return{g,x:p.r[0]+p.r[2]/2,y:p.r[1]+p.r[3]/2,id:p.id,w,key:!!p.lm||/gate/i.test(p.n),pr:(p.lm?1e6:0)+(/gate/i.test(p.n)?5e5:0)+p.r[2]*p.r[3],full:g.querySelector('.full'),ico:g.querySelector('.ico')}});
  SGN=MAP.signs.map(s=>{const g=document.createElementNS(NS,'g');const on=ed&&sel&&sel.k==='sign'&&sel.id===s.id;
   g.innerHTML=(on?`<circle r="19" fill="none" stroke="#fbbc04" stroke-width="4"/>`:'')+signSVG(s)+(s.n?`<text class="sl" y="27" font-size="9" font-weight="700" text-anchor="middle" fill="#202124" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(s.n)}</text>`:'');
   sg.appendChild(g);return{g,s}});
@@ -384,18 +456,33 @@ let VW=innerWidth,VH=innerHeight;
 const cam={x:500,y:320,z:.5,rot:0,sx:0,sy:0};
 function apply(){world.setAttribute('transform',`translate(${cam.sx} ${cam.sy}) rotate(${cam.rot}) scale(${cam.z}) translate(${-cam.x} ${-cam.y})`);
  const s=1/cam.z,compact=cam.z<.75,ss=Math.max(.6,Math.min(1.1,cam.z))*s;
- LBL.forEach(l=>{const focus=nav.route?l.id===nav.route.dest.id:(sel&&sel.k==='place'&&l.id===sel.id);
-  l.g.setAttribute('transform',`translate(${l.x} ${l.y}) rotate(${-cam.rot}) scale(${s})`);
-  l.g.querySelector('.full').style.display=(compact&&!focus)?'none':'';l.g.querySelector('.ico').style.display=(compact&&!focus)?'':'none'});
- SGN.forEach(o=>{o.g.setAttribute('transform',`translate(${o.s.pt[0]} ${o.s.pt[1]}) rotate(${-cam.rot}) scale(${ss})`);const t=o.g.querySelector('.sl');if(t)t.style.display=cam.z>=1.1||state==='edit'?'':'none'});
+ const D=disp(),sz=D.sz,ra=cam.rot*Math.PI/180,cr=Math.cos(ra),sr=Math.sin(ra),placed=[];
+ const toS=(x,y)=>{const u=(x-cam.x)*cam.z,v=(y-cam.y)*cam.z;return[cam.sx+u*cr-v*sr,cam.sy+u*sr+v*cr]};
+ const hits=b=>placed.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]);
+ if(document.body.classList.contains('side')&&!document.body.classList.contains('navm')&&VW>=900){const r=$('#sheet').getBoundingClientRect();if(r.width)placed.push([r.left-4,r.top-4,r.right+8,r.bottom+4])}
+ const isF=l=>nav.route?l.id===nav.route.dest.id:!!(sel&&sel.k==='place'&&l.id===sel.id);
+ LBL.slice().sort((a,b)=>(isF(b)-isF(a))||b.pr-a.pr).forEach(l=>{const focus=isF(l);
+  l.g.setAttribute('transform',`translate(${l.x} ${l.y}) rotate(${-cam.rot}) scale(${s*sz})`);
+  let m=focus||(!compact&&(D.lbl==='all'||D.lbl==='auto'||(D.lbl==='key'&&l.key)))?'full':'ico';
+  const [X,Y]=toS(l.x,l.y),on=X>-200&&X<VW+200&&Y>-60&&Y<VH+60;
+  if(D.lbl!=='all'&&on){const hw=l.w*sz/2+3,hh=11*sz+2;if(m==='full'&&!focus&&hits([X-hw,Y-hh,X+hw,Y+hh]))m='ico';
+   if(m==='full')placed.push([X-hw,Y-hh,X+hw,Y+hh]);else{const r=13*sz;if(!focus&&hits([X-r,Y-r,X+r,Y+r]))m='none';else placed.push([X-r,Y-r,X+r,Y+r])}}
+  l.full.style.display=m==='full'?'':'none';l.ico.style.display=m==='ico'?'':'none'});
+ const sgOn=state==='edit'||D.sg==='show'||(D.sg==='zoom'&&cam.z>=1.2);
+ SGN.forEach(o=>{o.g.style.display=sgOn?'':'none';o.g.setAttribute('transform',`translate(${o.s.pt[0]} ${o.s.pt[1]}) rotate(${-cam.rot}) scale(${ss*D.sgz})`);const t=o.g.querySelector('.sl');if(t)t.style.display=cam.z>=1.1||state==='edit'?'':'none'});
  document.querySelectorAll('#handles circle').forEach(c=>{c.setAttribute('r',8*s);c.setAttribute('stroke-width',2.5*s)});
+ const hr=$('#here');if(hr){if(typeof GPS!=='undefined'&&GPS&&GPS.m&&!nav.run&&state!=='edit'){hr.removeAttribute('display');hr.setAttribute('transform',`translate(${GPS.m[0]} ${GPS.m[1]}) scale(${s})`);hr.querySelector('.acc').setAttribute('r',Math.min(400,Math.max(10,GPS.acc/MPU()*cam.z)))}else hr.setAttribute('display','none')}
  const me=$('#me');if(me&&nav.pos)me.setAttribute('transform',`translate(${nav.pos.x} ${nav.pos.y}) rotate(${nav.hd*180/Math.PI+90}) scale(${s})`)}
-function viewArea(){const top=$('#top').classList.contains('hidden')?0:$('#top').offsetHeight;return{top,bot:VH-$('#sheet').offsetHeight}}
+const disp=()=>Object.assign({lbl:'auto',sz:1,sg:'show',sgz:1,side:'side'},MAP.disp||{});
+function sideMode(){const on=VW>=900&&disp().side!=='bottom';document.body.classList.toggle('side',on);return on}
+function viewArea(){const top=$('#top').classList.contains('hidden')?0:$('#top').offsetHeight;
+ if(document.body.classList.contains('side')&&VW>=900){const r=$('#sheet').getBoundingClientRect();if(document.body.classList.contains('navm'))return{top,bot:VH,left:0};return{top,bot:VH,left:r.width?r.right:0}}
+ return{top,bot:VH-$('#sheet').offsetHeight,left:0}}
 function fit(x1,y1,x2,y2,pad=40){const a=viewArea();const w=Math.max(40,x2-x1),h=Math.max(40,y2-y1);
- cam.z=Math.max(.05,Math.min((VW-2*pad)/w,(a.bot-a.top-2*pad)/h,3));cam.x=(x1+x2)/2;cam.y=(y1+y2)/2;cam.rot=0;cam.sx=VW/2;cam.sy=(a.top+a.bot)/2;apply()}
+ cam.z=Math.max(.05,Math.min((VW-a.left-2*pad)/w,(a.bot-a.top-2*pad)/h,3));cam.x=(x1+x2)/2;cam.y=(y1+y2)/2;cam.rot=0;cam.sx=a.left+(VW-a.left)/2;cam.sy=(a.top+a.bot)/2;apply()}
 const fitAll=()=>fit(0,0,MAP.w,MAP.h,12);
-function layoutFloat(){const a=viewArea();$('#fabs').style.bottom=(VH-a.bot+12)+'px';$('#speed').style.bottom=(VH-a.bot+12)+'px'}
-function resize(){VW=innerWidth;VH=innerHeight;svg.setAttribute('viewBox',`0 0 ${VW} ${VH}`);layoutFloat();if(state==='nav')return;if(state==='edit'){cam.sx=VW/2;apply()}else if(nav.route)fitRoute();else fitAll()}
+function layoutFloat(){sideMode();const a=viewArea(),nm=document.body.classList.contains('navm'),sb=document.body.classList.contains('side')&&nm?$('#sheet').offsetHeight+12:0;$('#fabs').style.bottom=(VH-a.bot+12)+'px';$('#speed').style.bottom=(VH-a.bot+12+sb)+'px';$('#speed').style.left=(a.left+10)+'px'}
+function resize(){VW=innerWidth;VH=innerHeight;svg.setAttribute('viewBox',`0 0 ${VW} ${VH}`);layoutFloat();if(state==='nav')return;if(state==='edit'){const a=viewArea();cam.sx=a.left+(VW-a.left)/2;apply()}else if(nav.route)fitRoute();else fitAll()}
 function toWorld(x,y){const r=-cam.rot*Math.PI/180,u=(x-cam.sx)/cam.z,v=(y-cam.sy)/cam.z;return[cam.x+u*Math.cos(r)-v*Math.sin(r),cam.y+u*Math.sin(r)+v*Math.cos(r)]}
 
 const ptrs=new Map();let pinch=null,follow=true,drag=null,raf=0;
@@ -416,20 +503,29 @@ svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const o=
  if(state==='nav'&&follow){follow=false;$('#recenter').classList.remove('hidden')}apply()});
 const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!drag||ptrs.size)return;const d=drag;drag=null;
  if(d.mode!=='pan'){if(d.moved){saveMap();renderEditor();return}cancelUndo()}
- if(!d.moved&&state==='edit')editTap(d.w,d.h);if(!d.moved&&state==='restrict')restrictTap(d.w)};
+ if(!d.moved&&state==='edit')editTap(d.w,d.h);if(!d.moved&&state==='restrict')restrictTap(d.w);if(!d.moved&&state==='ezpick'){ED.zone=d.w;emgControl()}if(!d.moved&&state==='fbpick'){FB.pt=d.w;FB.src='map';fbForm()}};
 svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
 svg.addEventListener('wheel',e=>{e.preventDefault();cam.z=Math.max(.05,Math.min(8,cam.z*(e.deltaY<0?1.15:.87)));if(state==='nav'){follow=false;$('#recenter').classList.remove('hidden')}apply()},{passive:false});
 $('#recenter').onclick=()=>{follow=true;$('#recenter').classList.add('hidden')};
 
 /* ===================== VOICE ===================== */
 let voices=[];const loadV=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}};loadV();try{speechSynthesis.onvoiceschanged=loadV}catch(e){}
-function speak(t){if(CFG.mute||!window.speechSynthesis||!t)return;try{const L=LANGS[CFG.lang],u=new SpeechSynthesisUtterance(t);u.lang=L.code;
- const v=voices.find(v=>v.lang.replace('_','-').toLowerCase()===L.code.toLowerCase())||voices.find(v=>v.lang.toLowerCase().startsWith(CFG.lang));if(v)u.voice=v;u.rate=.98;speechSynthesis.speak(u)}catch(e){}}
+/* Voice queue: urgent phrases (turn now, off route, arrive) cut in at once; stale phrases are dropped, so the voice never lags behind the map */
+const VQ=[];let vBusy=false,vTimer=0;
+function speak(t,o){if((CFG.mute&&!(o&&o.force))||!window.speechSynthesis||!t)return;o=o||{};const it={t,p:o.p==null?2:o.p,ok:o.ok};
+ if(it.p>=3){try{speechSynthesis.cancel()}catch(e){}vBusy=false;clearTimeout(vTimer);for(let i=VQ.length-1;i>=0;i--)if(VQ[i].p<3)VQ.splice(i,1)}
+ VQ.push(it);VQ.sort((a,b)=>b.p-a.p);vNext()}
+function vNext(){if(vBusy)return;while(VQ.length){const it=VQ.shift();if(it.ok&&!it.ok())continue;
+  try{const L=LANGS[CFG.lang],u=new SpeechSynthesisUtterance(it.t);u.lang=L.code;
+   const v=voices.find(v=>v.lang.replace('_','-').toLowerCase()===L.code.toLowerCase())||voices.find(v=>v.lang.toLowerCase().startsWith(CFG.lang));if(v)u.voice=v;u.rate=1.02;
+   const done=()=>{if(!vBusy)return;vBusy=false;clearTimeout(vTimer);setTimeout(vNext,120)};u.onend=done;u.onerror=done;
+   vBusy=true;vTimer=setTimeout(done,1500+it.t.length*95);speechSynthesis.speak(u)}catch(e){vBusy=false}return}}
+function hush(){VQ.length=0;vBusy=false;clearTimeout(vTimer);try{speechSynthesis.cancel()}catch(e){}}
 const T=()=>LANGS[CFG.lang]||LANGS.en;
-function stepText(s,route){const L=T();if(s.type==='arrive')return L.arrive(route.dest.n,L[s.side]);if(s.type==='depart')return L.dep(s.road);return L[s.type]+L.onto(s.road)}
+function stepText(s,route){const L=T();if(s.type==='arrive')return L.arrive(route.dest.n,L[s.side]);if(s.type==='depart')return L.dep(s.road);return L[s.type]+(s.same?(L.stay?L.stay(s.road):''):L.onto(s.road))}
 function syncVoiceBtns(){$('#muteBtn').textContent=CFG.mute?'🔇':'🔊';$('#langBtn').textContent=T().tag}
-$('#muteBtn').onclick=()=>{CFG.mute=!CFG.mute;saveCfg();syncVoiceBtns();if(CFG.mute)try{speechSynthesis.cancel()}catch(e){}else speak(T().straight)};
-$('#langBtn').onclick=()=>{const k=Object.keys(LANGS);CFG.lang=k[(k.indexOf(CFG.lang)+1)%k.length];saveCfg();syncVoiceBtns();toast('Voice: '+({en:'English',hi:'Hindi',te:'Telugu'})[CFG.lang]);speak(T().straight);if(state==='preview')preview(sel)};
+$('#muteBtn').onclick=()=>{CFG.mute=!CFG.mute;saveCfg();syncVoiceBtns();if(CFG.mute)hush();else speak(T().straight)};
+$('#langBtn').onclick=()=>{const k=Object.keys(LANGS);CFG.lang=k[(k.indexOf(CFG.lang)+1)%k.length];saveCfg();syncVoiceBtns();toast('Voice: '+LNAME[CFG.lang]);speak(T().straight);if(state==='preview')preview(sel)};
 syncVoiceBtns();
 function arrow(type,col='#fff'){const st=`fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"`;
  const m={straight:`<path d="M24 42V8M13 19 24 8l11 11" ${st}/>`,right:`<path d="M15 42V24a8 8 0 0 1 8-8h17M31 7l9 9-9 9" ${st}/>`,left:`<g transform="translate(48 0) scale(-1 1)"><path d="M15 42V24a8 8 0 0 1 8-8h17M31 7l9 9-9 9" ${st}/></g>`,
@@ -442,7 +538,7 @@ const fmtM=m=>m>=1000?(m/1000).toFixed(1)+' km':Math.round(m)+' m';
 const roundM=m=>m>60?Math.round(m/10)*10:Math.max(5,Math.round(m/5)*5);
 const mins=m=>Math.max(1,Math.round(m/SPEEDS[CFG.mode]/60));
 function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2800)}
-function setChrome(navMode){$('#top').classList.toggle('hidden',navMode);$('#banner').classList.toggle('hidden',!navMode);$('#speed').classList.toggle('hidden',!navMode);$('#fabs').classList.toggle('hidden',state==='edit');if(!navMode){['#then','#recenter','#warn'].forEach(s=>$(s).classList.add('hidden'))}}
+function setChrome(navMode){document.body.classList.toggle('navm',!!navMode);$('#top').classList.toggle('hidden',navMode);$('#banner').classList.toggle('hidden',!navMode);$('#speed').classList.toggle('hidden',!navMode);$('#fabs').classList.toggle('hidden',state==='edit');if(!navMode){['#then','#recenter','#warn'].forEach(s=>$(s).classList.add('hidden'))}}
 function drawRoute(r,fromD=0){const g=$('#route'),pins=$('#pins');if(!g)return;MAP.places.forEach(p=>{const el=document.getElementById('r_'+p.id);if(el)el.setAttribute('stroke',r&&p.id===r.dest.id?'#d93025':(p.sh==='none'?'none':'#fff'))});
  if(!r){g.innerHTML='';pins.innerHTML='';return}
  let pts=r.pts;if(fromD>0){const p=posAt(r,fromD);pts=[[p.x,p.y],...r.segs.filter(s=>s.s+s.len>fromD).map(s=>s.b)]}
@@ -455,15 +551,16 @@ function gmaps(){if(CUR.ll)return`https://www.google.com/maps/dir/?api=1&destina
 function hero(){const g=gmaps();return`<div class="hero">${CUR.photo?`<img src="${esc(CUR.photo)}" alt="Photo of ${esc(CUR.name)}">`:''}<div style="${CUR.photo?'':'position:static;background:none'}"><b>${esc(CUR.name)} (${esc(CUR.code)})</b><small>${esc(CUR.company)}${CUR.addr?' · '+esc(CUR.addr):''}</small></div></div>
  ${g?`<a class="muted" href="${g}" target="_blank" rel="noopener">📍 Plant location in Google Maps ↗</a>`:''}`}
 
-function home(){state='home';sel=null;nav.route=null;sheet.classList.remove('ed');setChrome(false);buildWorld();
- const vis=MAP.places.filter(p=>!p.hide);if(!P(fromId))fromId=(P(MAP.start)||vis[0]||{}).id;
- sheet.innerHTML=`<div class="handle"></div>${hero()}`+(vis.length?`<h2 style="margin-top:10px">Where do you want to go?</h2>
- <div class="lbl">You are at</div><select id="fromSel">${vis.map(p=>`<option value="${esc(p.id)}" ${p.id===fromId?'selected':''}>${esc(p.i)} ${esc(p.n)}</option>`).join('')}</select>
+function home(){state='home';sel=null;nav.route=null;OPT={};sheet.classList.remove('ed');setChrome(false);buildWorld();
+ const vis=MAP.places.filter(p=>!p.hide);if(fromId==='__gps'&&!(GPS&&GPS.m))fromId=null;if(fromId!=='__gps'&&!P(fromId))fromId=(P(MAP.start)||vis[0]||{}).id;if(gpsOK())ensureWatch();
+ sheet.innerHTML=`<div class="handle"></div>${welcomeCard()}${hero()}`+(vis.length?`<h2 style="margin-top:10px">Where do you want to go?</h2>
+ <div class="lbl">You are at</div><select id="fromSel">${gpsOK()?`<option value="__gps" ${fromId==='__gps'?'selected':''}>📍 My current location (GPS)</option>`:''}${vis.map(p=>`<option value="${esc(p.id)}" ${p.id===fromId?'selected':''}>${esc(p.i)} ${esc(p.n)}</option>`).join('')}</select>${fromId==='__gps'?`<div class="muted" id="gpsTxt" style="margin-top:4px">${gpsText()}</div>`:''}
+ ${emgOn()?`<button class="ghost" id="emgChip" style="width:100%;margin-top:10px;background:#fce8e6;color:#c5221f;font-weight:700">🆘 Emergency numbers & assembly point</button>`:''}
  <div class="grid">${vis.filter(p=>p.id!==fromId).map(p=>`<button class="dest" data-id="${esc(p.id)}"><span class="dot" style="background:${esc(p.c)}">${placeIcon(p)}</span>${esc(p.n)}</button>`).join('')}</div>
  ${liveR().length?`<button class="ghost" id="rxChip" style="width:100%;margin-top:10px;background:#fff3e0;color:#e65100;font-weight:700">🚧 ${liveR().length} active road restriction${liveR().length>1?'s':''} — routes avoid ${liveR().length>1?'them':'it'}</button>`:''}
  <p class="muted" style="margin-top:12px">Tap a destination, like the buttons on the route board. ${CAL?`GPS calibrated (${CAL.n} points).`:'Distances are estimates until GPS setup is done (☰).'}</p>`
  :`<h2 style="margin-top:10px">Map not set up yet</h2><p class="muted">${isAdmin()?'This plant has no roads or places yet. Upload a layout picture or satellite screenshot and draw the roads in the map editor.':''}</p>${isAdmin()?`<button class="primary" id="setupBtn">✏️ Set up ${esc(CUR.code)} map</button>`:`<p class="muted">The route map for this plant is coming soon. Please ask security at the gate for directions.</p>`}`);
- const fs=$('#fromSel');if(fs)fs.onchange=e=>{fromId=e.target.value;home()};const rc=$('#rxChip');if(rc)rc.onclick=restrList;
+ bindWelcome();const fs=$('#fromSel');if(fs)fs.onchange=e=>{fromId=e.target.value;fromManual=true;home()};const ec=$('#emgChip');if(ec)ec.onclick=emergency;const rc=$('#rxChip');if(rc)rc.onclick=restrList;
  const sb=$('#setupBtn');if(sb)sb.onclick=()=>openPanel('map');
  sheet.querySelectorAll('.dest').forEach(b=>b.onclick=()=>preview(b.dataset.id));
  requestAnimationFrame(()=>{layoutFloat();fitAll()})}
@@ -475,24 +572,33 @@ function plantPicker(){state='plants';sheet.classList.remove('ed');setChrome(fal
  $('#pkX').onclick=home;const pa=$('#pkAdd');if(pa)pa.onclick=()=>openPanel('plant','add');requestAnimationFrame(layoutFloat)}
 $('#plantBtn').onclick=()=>{if(state==='nav')return;state==='plants'?home():plantPicker()};
 
+function chooseOpt(id){const p=P(id);state='opt';sel=id;nav.route=null;buildWorld();
+ sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">${placeIcon(p)} ${esc(p.n)}</h2><button class="iconbtn" id="back" aria-label="Back">✕</button></div>
+ <p style="font-size:17px;font-weight:600;margin:10px 0">What are you going for?</p>
+ <div class="g2">${p.opts.map(o=>`<button class="dest" data-o="${esc(o.id)}" style="min-height:64px"><span class="dot" style="background:${esc(p.c)}">${esc(o.i||p.i||'📍')}</span><span>${esc(o.n)}</span></button>`).join('')}</div>`;
+ $('#back').onclick=home;sheet.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{OPT[id]=b.dataset.o;preview(id)});requestAnimationFrame(()=>{layoutFloat();fitAll()})}
 function preview(id){if(id===fromId){toast('You are already at '+P(id).n);return}
- let r=makeRoute(P(fromId).node,id);if(!r){if(CFG.mode==='drive'&&makeRoute(P(fromId).node,id,null,'walk')){toast('Only reachable on foot — switched to Walk');CFG.mode='walk';saveCfg();return preview(id)}toast('No route found — check the map');return}
+ {const p0=P(id);if(p0&&p0.opts&&p0.opts.length>1&&!p0.opts.some(o=>o.id===OPT[id]))return chooseOpt(id)}
+ let r=routeFrom(id);if(!r){if(CFG.mode==='drive'&&routeFrom(id,'walk')){toast('Only reachable on foot — switched to Walk');CFG.mode='walk';saveCfg();return preview(id)}toast('No route found — check the map');return}
  state='preview';sel=id;nav.route=r;drawRoute(r);
  const m=r.total*MPU(),p=r.dest;let prevD=0;
  const steps=r.steps.map((s,i)=>{const leg=(s.d-prevD)*MPU();prevD=s.d;return`<li>${arrow(s.type==='depart'?'straight':s.type,'#1a73e8')}<div>${esc(stepText(s,r))}${i?`<div class="muted">after ${fmtM(leg)}</div>`:''}</div></li>`}).join('');
  const gg=MAP.g[id];
  sheet.innerHTML=`<div class="handle"></div>
  <div class="row between"><h2 style="margin:0">${placeIcon(p)} ${esc(p.n)}</h2><button class="iconbtn" id="back" aria-label="Back">✕</button></div>
- <div class="muted">From ${esc(P(fromId).n)}</div>
+ <div class="muted">From ${esc(fromLabel())}</div>
+ ${P(id).opts&&P(id).opts.length>1?`<button class="ghost" id="chOpt" style="margin-top:6px">🔁 Change: ${esc(optOf(P(id)).n)}</button>`:''}
  <div class="row" style="margin:8px 0"><span class="big green">${mins(m)} min</span><span class="muted">(${fmtM(m)})</span></div>
- <div class="seg" id="modeSeg"><button data-m="drive" class="${CFG.mode==='drive'?'on':''}">🚛 Drive 20 km/h</button><button data-m="walk" class="${CFG.mode==='walk'?'on':''}">🚶 Walk</button></div>
- <div class="row" style="margin-top:12px"><button class="go" id="startSim" style="flex:1">▶ Start</button><button class="primary" id="startGps" style="flex:1">📍 Live GPS</button></div>
- <div class="row" style="margin-top:8px"><span class="muted">Demo speed</span><div class="seg" id="simSeg">${[1,2,4,8].map(k=>`<button data-k="${k}" class="${CFG.sim===k?'on':''}">${k}×</button>`).join('')}</div></div>
+ <div class="seg" id="modeSeg">${[['truck','🚛 Truck'],['car','🚗 Car'],['bike','🏍️ 2-wheeler'],['walk','🚶 Walk']].map(([k,t])=>`<button data-m="${k}" class="${(CFG.mode==='walk'?'walk':CFG.veh)===k?'on':''}">${t}</button>`).join('')}</div>
+ ${gpsOK()?`<button class="go" id="startGps" style="width:100%;margin-top:12px;font-size:17px;min-height:52px">📍 Start navigation (GPS)</button>
+ <div class="row" style="margin-top:8px"><button class="ghost" id="startSim">▶ Demo</button>`:`<div class="row" style="margin-top:12px"><button class="go" id="startSim" style="flex:1">▶ Start (demo)</button><button class="primary" id="startGps" style="flex:1">📍 Live GPS</button></div>
+ <div class="row" style="margin-top:8px">`}<span class="muted">Demo speed</span><div class="seg" id="simSeg">${[1,2,4,8].map(k=>`<button data-k="${k}" class="${CFG.sim===k?'on':''}">${k}×</button>`).join('')}</div></div>
  ${r.warn.length?`<div class="lbl">Signs on this route</div><div class="row">${r.warn.map(w=>`<span title="${esc(w.s.n)}" style="width:30px;height:30px;display:inline-block">${signIcon(w.s)}</span>`).join('')}</div>`:''}
  ${gg?`<p><a class="muted" href="https://www.google.com/maps/dir/?api=1&destination=${gg[0]},${gg[1]}&travelmode=${CFG.mode==='walk'?'walking':'driving'}" target="_blank" rel="noopener">Open this location in Google Maps ↗</a></p>`:''}
+ ${r.poi&&r.poi.length?`<div class="lbl">On the way</div><div class="row" style="gap:6px">${r.poi.slice(0,12).map(o=>`<span class="ghost" style="background:var(--chip);border-radius:16px;padding:4px 10px;font-size:13px">${esc(o.ic)} ${esc(o.n)}${o.k==='pass'?(o.side==='R'?' ▸':' ◂'):''}</span>`).join('')}${r.poi.length>12?`<span class="muted">+${r.poi.length-12} more</span>`:''}</div>`:''}
  <div class="lbl">Steps</div><ul class="steps">${steps}</ul>`;
- $('#back').onclick=home;
- sheet.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{CFG.mode=b.dataset.m;saveCfg();preview(id)});
+ $('#back').onclick=home;{const c=$('#chOpt');if(c)c.onclick=()=>{delete OPT[id];chooseOpt(id)}}
+ sheet.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{const k=b.dataset.m;if(k==='walk')CFG.mode='walk';else{CFG.mode='drive';CFG.veh=k}saveCfg();preview(id)});
  sheet.querySelectorAll('#simSeg button').forEach(b=>b.onclick=()=>{CFG.sim=+b.dataset.k;saveCfg();preview(id)});
  $('#startSim').onclick=()=>startNav(false);$('#startGps').onclick=()=>startNav(true);
  requestAnimationFrame(()=>{layoutFloat();fitRoute()})}
@@ -500,8 +606,9 @@ function preview(id){if(id===fromId){toast('You are already at '+P(id).n);return
 async function startNav(gps){const r=nav.route;if(!r)return;
  if(gps){if(!CAL){toast('Live GPS needs setup first: ☰ → GPS setup (at least 2 places).');return}if(!navigator.geolocation){toast('GPS not available on this device');return}}
  Object.assign(nav,{dist:0,said:new Set(['0n']),run:true,gps,off:0,wrongN:0,cool:{},last2:null,sim:{mode:'route'},last:performance.now()});follow=true;state='nav';
- try{speechSynthesis.cancel()}catch(e){}
- const m=r.total*MPU();speak(T().start(r.dest.n,roundM(m),mins(m)));speak(stepText(r.steps[0],r));
+ 
+ logEv('start',{from:fromLabel(),to:r.dest.n,dist:Math.round(r.total*MPU()),gps});addHist(r.dest.id);
+ const m=r.total*MPU(),t0=Date.now();hush();speak(stepText(r.steps[0],r),{p:2});speak(T().start(r.dest.n,roundM(m),mins(m)),{p:1,ok:()=>nav.run&&Date.now()-t0<20000});
  setChrome(true);drawRoute(r);const me=$('#me');me.classList.remove('hidden');
  me.innerHTML=`<circle r="26" fill="#1a73e8" opacity=".15"/><circle r="15" fill="#fff"/><path d="M0 -13 10 10 0 5 -10 10z" fill="#1a73e8"/>`;
  sheet.innerHTML=`<div class="row between" style="padding-top:6px"><div><div class="big green" id="nEta"></div><div class="muted" id="nRem"></div></div>
@@ -511,14 +618,14 @@ async function startNav(gps){const r=nav.route;if(!r)return;
  const dw=$('#dWrong');if(dw)dw.onclick=demoWrongTurn;const db=$('#dBack');if(db)db.onclick=()=>{nav.sim={mode:'back',t0:performance.now(),acc:0};toast('Demo: driving the wrong way…')};
  $('#nEnd').onclick=endNav;$('#nOver').onclick=()=>{follow=false;$('#recenter').classList.remove('hidden');fitRoute()};
  try{if(navigator.wakeLock)nav.lock=await navigator.wakeLock.request('screen')}catch(e){}
- if(gps)nav.watch=navigator.geolocation.watchPosition(onGps,e=>{$('#nGps').textContent='GPS error: '+e.message+' — open the app from its https web address.'},{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+ if(gps){if(!window.isSecureContext){toast('GPS needs the https web address of the app');}ensureWatch();if(GPS&&GPS.raw&&Date.now()-GPS.t<5000)onGps(GPS.raw)}
  requestAnimationFrame(()=>{layoutFloat();loop(performance.now())})}
 function onGps(p){const m=project(p.coords.latitude,p.coords.longitude),acc=p.coords.accuracy||10;let hd=null;
- $('#nGps').textContent=`Live GPS ±${Math.round(acc)} m`;
+ $('#nGps').textContent=acc>30?`⚠ Weak GPS signal (±${Math.round(acc)} m) — directions may be late. Move into the open.`:`Live GPS ±${Math.round(acc)} m`;
  if(nav.last2&&dist(nav.last2,m)*MPU()>4){hd=Math.atan2(m[1]-nav.last2[1],m[0]-nav.last2[0]);nav.last2=m}else if(!nav.last2)nav.last2=m;
  nav.gpsPt=m;track(m,hd,acc)}
 /* ---- off-route, wrong direction and hazard checks (used by Live GPS and the demo) ---- */
-function showAlert(txt,ms){const a=$('#alert');a.classList.remove('hidden');a.style.top=($('#banner').offsetHeight+16)+'px';a.textContent=txt;clearTimeout(showAlert.t);showAlert.t=setTimeout(()=>a.classList.add('hidden'),ms||3500)}
+function showAlert(txt,ms){const a=$('#alert');a.classList.remove('hidden');a.style.top=($('#banner').offsetHeight+16+TOPX())+'px';a.textContent=txt;clearTimeout(showAlert.t);showAlert.t=setTimeout(()=>a.classList.add('hidden'),ms||3500)}
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 function cooled(k,sec){const now=Date.now();if(nav.cool[k]&&now-nav.cool[k]<sec*1000)return false;nav.cool[k]=now;return true}
 function track(m,hd,acc){const r=nav.route,s=snap(r,m),offM=s.off*MPU(),L=T();
@@ -527,16 +634,16 @@ function track(m,hd,acc){const r=nav.route,s=snap(r,m),offM=s.off*MPU(),L=T();
  if(offM>lim){nav.off++;if(nav.off===1&&near)buzz(80);if(nav.off>=need)reroute(m)}
  else{nav.off=0;nav.dist=s.d;
   if(hd!=null){const h=posAt(r,s.d).h,diff=Math.abs(ang(hd-h));
-   if(diff>2.2){if(++nav.wrongN>=3&&cooled('turn',15)){speak(L.turn);showAlert('↩ '+L.turnB,5000);buzz([250,120,250])}}else nav.wrongN=0}}
+   if(diff>2.2){if(++nav.wrongN>=3&&cooled('turn',15)){speak(L.turn,{p:3});showAlert('↩ '+L.turnB,5000);buzz([250,120,250])}}else nav.wrongN=0}}
  hazards(m,offM)}
 function reroute(m){const r=nav.route,L=T();nav.off=0;nav.wrongN=0;
  let best=null,bd=1e9;const AD=adjacency(CFG.mode);for(const k in MAP.nodes){if(!AD[k]||!AD[k].length)continue;const d=dist(N(k),m);if(d<bd){bd=d;best=k}}
- const nr=best&&makeRoute(best,r.dest.id,m);showAlert('⚠ '+L.offB,3500);buzz([200,100,200]);
- if(nr){if(cooled('off',6))speak(L.off);nav.route=nr;nav.dist=0;nav.said=new Set(['0n']);nav.sim={mode:'route'};drawRoute(nr,0)}}
+ const rem=(r.viaIds||[]).filter((v,i)=>r.viaD[i]>nav.dist+3);const nr=best&&makeRoute(best,r.dest.id,m,undefined,undefined,rem);showAlert('⚠ '+L.offB,3500);buzz([200,100,200]);
+ if(nr){if(cooled('off',6))speak(L.off,{p:3});nav.route=nr;nav.dist=0;nav.said=new Set(['0n']);nav.sim={mode:'route'};drawRoute(nr,0)}}
 function hazards(m,offM){const L=T();
  MAP.places.forEach(p=>{if(!p.restrict||p.id===nav.route.dest.id)return;const r=p.r,dx=Math.max(r[0]-m[0],0,m[0]-r[0]-r[2]),dy=Math.max(r[1]-m[1],0,m[1]-r[1]-r[3]);
-  if(Math.hypot(dx,dy)*MPU()<15&&cooled('r'+p.id,30)){speak(L.restr(p.n));showAlert('⛔ '+p.n,5000);buzz([400,150,400])}});
- if(offM>12&&liveEdges().some(e=>e.t==='rail'&&projSeg(m,N(e.a),N(e.b)).d*MPU()<10)&&cooled('rail',30)){speak(L.rail);showAlert('🚆 '+L.rail,5000);buzz([400,150,400])}}
+  if(Math.hypot(dx,dy)*MPU()<15&&cooled('r'+p.id,30)){speak(L.restr(p.n),{p:3});showAlert('⛔ '+p.n,5000);buzz([400,150,400])}});
+ if(offM>12&&liveEdges().some(e=>e.t==='rail'&&projSeg(m,N(e.a),N(e.b)).d*MPU()<10)&&cooled('rail',30)){speak(L.rail,{p:3});showAlert('🚆 '+L.rail,5000);buzz([400,150,400])}}
 function demoWrongTurn(){const r=nav.route,p=posAt(r,nav.dist),seg=r.segs[p.i];
  const key=Object.keys(MAP.nodes).find(k=>dist(N(k),seg.b)<.5),nextB=r.segs[p.i+1]&&r.segs[p.i+1].b;
  const opts=key?(adjacency('walk')[key]||[]).filter(e=>!(nextB&&dist(N(e.to),nextB)<.5)&&dist(N(e.to),seg.a)>.5):[];
@@ -559,21 +666,22 @@ function loop(t){if(!nav.run)return;const dt=Math.min(.1,(t-nav.last)/1000);nav.
  const k=r.steps.findIndex((s,i)=>i>0&&s.d>nav.dist+0.2),idx=k<0?r.steps.length-1:k,s=r.steps[idx],L=T();
  const remM=(s.d-nav.dist)*MPU(),legM=(s.d-r.steps[idx-1].d)*MPU(),txt=stepText(s,r);
  $('#bArrow').innerHTML=arrow(s.type);$('#bDist').textContent=fmtM(remM);$('#bText').textContent=s.type==='arrive'?r.dest.n+' · '+L[s.side]:txt;
- const nx=r.steps[idx+1],th=$('#then'),bh=$('#banner').offsetHeight+8;
+ const nx=r.steps[idx+1],th=$('#then'),bh=$('#banner').offsetHeight+8+TOPX();
  if(nx&&(nx.d-s.d)*MPU()<90){th.classList.remove('hidden');th.style.top=bh+'px';th.innerHTML=`${L.then} ${arrow(nx.type).replace('<svg','<svg style="width:18px;height:18px;vertical-align:-4px"')}`}else th.classList.add('hidden');
+ poiTick(r,idx);
  // safety-sign warnings
  const wv=$('#warn');let shown=null;
- r.warn.forEach((w,i)=>{const ahead=(w.d-nav.dist)*MPU();if(ahead<=70&&ahead>-8){shown=w;if(!nav.said.has('w'+i)){nav.said.add('w'+i);speak(w.s.say.replace('{x}',w.s.x))}}});
+ r.warn.forEach((w,i)=>{const ahead=(w.d-nav.dist)*MPU();if(ahead<=70&&ahead>-8){shown=w;if(!nav.said.has('w'+i)){nav.said.add('w'+i);const rr=nav.route;speak(w.s.say.replace('{x}',w.s.x),{p:1,ok:()=>nav.run&&nav.route===rr&&(w.d-nav.dist)*MPU()>-10})}}});
  if(shown){wv.classList.remove('hidden');wv.style.top=(bh+(th.classList.contains('hidden')?0:34))+'px';wv.innerHTML=signIcon(shown.s)+`<span>${esc(shown.s.n||'Caution')} ahead</span>`}else wv.classList.add('hidden');
- if(s.type==='arrive'){if(remM<=80&&remM>15&&!nav.said.has(idx+'f')&&legM>100){nav.said.add(idx+'f');speak(L.soon(r.dest.n,roundM(remM),L[s.side]))}if(remM<=8){arrived();return}}
- else{if(remM<=100&&remM>35&&legM>120&&!nav.said.has(idx+'f')){nav.said.add(idx+'f');speak(L.inm(roundM(remM),txt))}
-  if(remM<=30&&!nav.said.has(idx+'n')){nav.said.add(idx+'n');speak(txt);try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}}}
+ if(s.type==='arrive'){if(remM<=80&&remM>15&&!nav.said.has(idx+'f')&&legM>100){nav.said.add(idx+'f');speak(L.soon(r.dest.n,roundM(remM),L[s.side]),{p:2,ok:()=>nav.run&&nav.route===r&&(s.d-nav.dist)*MPU()>12})}if(remM<=8){arrived();return}}
+ else{if(remM<=100&&remM>35&&legM>120&&!nav.said.has(idx+'f')){nav.said.add(idx+'f');speak(L.inm(roundM(remM),txt),{p:2,ok:()=>nav.run&&nav.route===r&&(s.d-nav.dist)*MPU()>30})}
+  if(remM<=30&&!nav.said.has(idx+'n')){nav.said.add(idx+'n');speak(txt,{p:3,ok:()=>nav.run&&nav.route===r&&(s.d-nav.dist)*MPU()>-15});try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}}}
  const totM=(r.total-nav.dist)*MPU(),sec=totM/SPEEDS[CFG.mode],at=new Date(Date.now()+sec*1000);
  $('#nEta').textContent=Math.max(1,Math.round(sec/60))+' min';$('#nRem').textContent=`${fmtM(totM)} · arrive ${at.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`;
  requestAnimationFrame(loop)}
 function stopNav(){nav.run=false;if(nav.watch!=null){try{navigator.geolocation.clearWatch(nav.watch)}catch(e){}nav.watch=null}try{nav.lock&&nav.lock.release()}catch(e){}nav.lock=null;const me=$('#me');if(me)me.classList.add('hidden');nav.pos=null}
-function endNav(){stopNav();try{speechSynthesis.cancel()}catch(e){}home()}
-function arrived(){const r=nav.route,L=T(),s=r.steps[r.steps.length-1];speak(L.arrive(r.dest.n,L[s.side]));stopNav();state='arrived';setChrome(false);fromId=r.dest.id;drawRoute(r,r.total);
+function endNav(){stopNav();hush();home()}
+function arrived(){const r=nav.route,L=T(),s=r.steps[r.steps.length-1];speak(L.arrive(r.dest.n,L[s.side]),{p:3});logEv('arrive',{to:r.dest.n,gps:nav.gps});stopNav();state='arrived';setChrome(false);fromId=r.dest.id;drawRoute(r,r.total);
  sheet.innerHTML=`<div class="handle"></div><h2>✅ ${esc(L.arrived)}: ${esc(r.dest.n)}</h2><p class="muted">It is on your ${s.side==='R'?'right':'left'}. Follow the area in-charge's instructions and keep to the walkway.</p>
  <div class="row"><button class="primary" id="aNew" style="flex:1">New destination</button>${P(MAP.start)&&MAP.start!==r.dest.id?`<button class="ghost" id="aBack" style="flex:1">Back to ${esc(P(MAP.start).n)}</button>`:''}</div>`;
  $('#aNew').onclick=home;const ab=$('#aBack');if(ab)ab.onclick=()=>preview(MAP.start);
@@ -587,6 +695,10 @@ function setMap(m){const bg=MAP.bg;MAP=normMap(m);if(MAP.bg===undefined)MAP.bg=b
 function undo(){if(!UNDO.length){toast('Nothing to undo');return}REDO.push(snapS());setMap(JSON.parse(UNDO.pop()));sel=null;roadPrev=null;saveMap();buildWorld();renderEditor();toast('Undone — tap ↷ Redo to bring it back')}
 function redo(){if(!REDO.length){toast('Nothing to redo');return}UNDO.push(snapS());setMap(JSON.parse(REDO.pop()));sel=null;roadPrev=null;saveMap();buildWorld();renderEditor();toast('Redone')}
 function changed(){saveMap();buildWorld();renderEditor()}
+function showOptRoute(p,o,quiet){const st=P(MAP.start);if(!st||!N(st.node)){if(!quiet)toast('Set a default start (gate) first');return}
+ const keep=OPT[p.id];OPT[p.id]=o.id;const r=['drive','walk'].map(m=>makeRoute(st.node,p.id,null,m)).find(Boolean);if(keep)OPT[p.id]=keep;else delete OPT[p.id];
+ if(!r){if(!quiet)toast('No road route from '+st.n+' — check the stop point and route points');return}
+ drawRoute(r);if(!quiet)toast(`From ${st.n}: ${fmtM(r.total*MPU())} to ${p.n} – ${o.n}`)}
 function hit(w){const s=1/cam.z;let best=null,bd=16*s;
  for(const sg of MAP.signs){const d=dist(sg.pt,w);if(d<bd){bd=d;best={k:'sign',id:sg.id}}}if(best)return best;bd=16*s;
  for(const k in MAP.nodes){const d=dist(N(k),w);if(d<bd){bd=d;best={k:'node',id:k}}}if(best)return best;
@@ -599,9 +711,14 @@ function nearestRoad(w){let bn=null,bd=1e9;const ok=e=>RT(e.t).r;
  MAP.edges.forEach((e,i)=>{if(!ok(e)||!N(e.a)||!N(e.b))return;const q=projSeg(w,N(e.a),N(e.b));if(q.d<bd-1){bd=q.d;bn={i,p:q.p}}});
  if(!bn)return addNode(w);return bn.node||splitEdge(bn.i,bn.p)}
 function deleteNode(id){MAP.edges=MAP.edges.filter(e=>e.a!==id&&e.b!==id);delete MAP.nodes[id];
+ MAP.places.forEach(p=>(p.opts||[]).forEach(o=>{o.via=(o.via||[]).filter(v=>v!==id);if(o.node===id)o.node=nearestRoad([p.r[0]+p.r[2]/2,p.r[1]+p.r[3]/2])}));
  MAP.places.filter(p=>p.node===id).forEach(p=>{p.node=nearestRoad([p.r[0]+p.r[2]/2,p.r[1]+p.r[3]/2])});if(roadPrev===id)roadPrev=null}
 function deletePlace(id){MAP.places=MAP.places.filter(p=>p.id!==id);delete MAP.g[id];if(MAP.start===id)MAP.start=(MAP.places[0]||{}).id}
 function editTap(w,h){
+ if(OPK){const p=P(OPK.pid),o=p&&p.opts&&p.opts[OPK.i];if(!o){OPK=null;renderEditor();return}pushUndo();
+  let id;if(h&&h.k==='node'&&MAP.edges.some(e=>RT(e.t).r&&(e.a===h.id||e.b===h.id)))id=h.id;else if(h&&h.k==='edge'&&RT(MAP.edges[h.i].t).r)id=splitEdge(h.i,h.p);else id=nearestRoad(w);
+  if(OPK.what==='stop'){o.node=id;OPK=null;toast('Stop point set')}else{o.via=o.via||[];if(o.via[o.via.length-1]!==id)o.via.push(id);toast('Point '+o.via.length+' added — tap the next one, or Done')}
+  changed();showOptRoute(p,o,true);return}
  if(tool==='move'){sel=h||null;buildWorld();renderEditor();return}
  if(tool==='road'){pushUndo();let id;const free=!RT(RS.t).r,onRoad=k=>MAP.edges.some(e=>RT(e.t).r&&(e.a===k||e.b===k));
   if(free){id=h&&h.k==='node'&&!onRoad(h.id)?h.id:addNode(w)} // pipe, rail, fence and barrier lines never join the roads
@@ -614,7 +731,7 @@ function editTap(w,h){
  if(tool==='sign'){if(h&&h.k==='sign'){sel=h;tool='move';buildWorld();renderEditor();return}pushUndo();const s=mkSign(SG,Math.round(w[0]),Math.round(w[1]));s.id=uid('s');MAP.signs.push(s);sel={k:'sign',id:s.id};changed();return}
  if(tool==='del'&&h){pushUndo();if(h.k==='node')deleteNode(h.id);if(h.k==='edge')MAP.edges.splice(h.i,1);if(h.k==='place')deletePlace(h.id);if(h.k==='sign')MAP.signs=MAP.signs.filter(s=>s.id!==h.id);sel=null;changed()}}
 
-function openEditor(){if(!isAdmin()){adminLogin();return}$('#panel').classList.add('hidden');stopNav();state='edit';nav.route=null;sel=null;roadPrev=null;tool='move';sub='';sheet.classList.add('ed');setChrome(false);buildWorld();renderEditor();requestAnimationFrame(()=>{layoutFloat();fitAll()})}
+function openEditor(){if(!isAdmin()){adminLogin();return}OPK=null;$('#panel').classList.add('hidden');stopNav();state='edit';nav.route=null;sel=null;roadPrev=null;tool='move';sub='';sheet.classList.add('ed');setChrome(false);buildWorld();renderEditor();requestAnimationFrame(()=>{layoutFloat();fitAll()})}
 function iconPicker(cur){return ICON_CATS.map(([c,l])=>`<div class="cat">${c}</div><div class="icons">${l.map(i=>`<button data-i="${i}" class="${cur===i?'on':''}">${i}</button>`).join('')}</div>`).join('')}
 function renderEditor(){if(state!=='edit')return;
  const TL=[['move','✋','Move / edit'],['road','🛣️','Road / rail'],['place','🏭','Building'],['sign','⚠️','Sign'],['del','🗑️','Delete']];
@@ -629,6 +746,16 @@ function renderEditor(){if(state!=='edit')return;
   <div class="row" style="margin-top:8px"><input type="color" id="pCol" value="${esc(p.c)}" aria-label="Colour"><div style="flex:1"><div class="lbl" style="margin:0">Width</div><input type="range" id="pW" min="16" max="400" value="${p.r[2]}"></div><div style="flex:1"><div class="lbl" style="margin:0">Height</div><input type="range" id="pH" min="12" max="300" value="${p.r[3]}"></div></div>
   <label class="chk"><input type="checkbox" id="pShow" ${p.hide?'':'checked'}> Show in the visitors' destination list</label>
   <label class="chk"><input type="checkbox" id="pRes" ${p.restrict?'checked':''}> ⛔ Restricted area — warn anyone who comes within 15 m</label>
+  <label class="chk"><input type="checkbox" id="pLm" ${p.lm?'checked':''}> 📢 Important landmark — always announce when passing</label>
+  <label class="chk"><input type="checkbox" id="pFirst" ${MAP.first===p.id?'checked':''}> ⭐ Suggest as first stop for trucks arriving at the gate</label>
+  <div class="ctx" id="optBox" style="margin-top:10px"><b>🎯 Stop points & fixed routes</b>
+  <p class="muted">Use this when the place has more than one stop (e.g. two fly ash unloading points) or when the route must go a set way (e.g. OPC bulk loading one way, PPC / PSC the other way). With 2 or more, the visitor picks one before starting. With 1, it is always used.</p>
+  ${OPK&&OPK.pid===p.id?`<div class="note" id="oBan" style="margin:6px 0;background:#fce4ec;border-radius:10px;padding:8px"><b>${OPK.what==='stop'?'📍 Tap the road where the vehicle should stop for “'+esc(p.opts[OPK.i].n)+'”':'➕ Tap, in order, the junctions or roads the route must go through for “'+esc(p.opts[OPK.i].n)+'”'}</b><div class="row" style="margin-top:6px"><button class="primary" id="oDone">✔ Done</button></div></div>`:''}
+  ${(p.opts||[]).map((o,i)=>`<div style="border:1px solid #dadce0;border-radius:12px;padding:8px;margin:8px 0;background:#fff">
+   <div class="row"><b style="background:#d81b60;color:#fff;border-radius:5px;padding:0 7px">${'ABCDEFGH'[i]||'?'}</b><input data-on="${i}" value="${esc(o.n)}" style="flex:1" maxlength="40" placeholder="e.g. OPC bulk loading"><input data-oi="${i}" value="${esc(o.i||'')}" style="width:56px" maxlength="4" placeholder="Icon" aria-label="Icon"><button class="iconbtn" data-od="${i}" aria-label="Delete">🗑</button></div>
+   <div class="muted" style="margin:4px 0">Stop point: ${N(o.node)?'✔ set (pink '+('ABCDEFGH'[i]||'?')+')':'⚠ not set — uses the building’s own road point'} · Must go through: ${(o.via||[]).length?(o.via.length+' point(s), purple '+('ABCDEFGH'[i]||'?')+'1…'):'none (shortest road)'}</div>
+   <div class="row"><button class="ghost" data-os="${i}">📍 Set stop point</button><button class="ghost" data-ov="${i}">➕ Must go through…</button>${(o.via||[]).length?`<button class="ghost" data-oc="${i}">Clear route points</button>`:''}<button class="ghost" data-op="${i}">👁 Show route</button></div></div>`).join('')}
+  <button class="primary" id="oAdd">➕ Add a stop point / product route</button></div>
   <div class="row"><button class="ghost" id="pAtt">Join to nearest road</button><button class="ghost" id="pStart">${MAP.start===p.id?'★ Default start':'Make default start'}</button><button class="danger" id="pDel">Delete</button></div>
   <p class="muted">Drag the building to move it. The dashed yellow line shows the road point the voice guides to.</p>`}
  else if(sel&&sel.k==='edge'&&MAP.edges[sel.i]){const e=MAP.edges[sel.i];
@@ -636,7 +763,8 @@ function renderEditor(){if(state!=='edit')return;
   <div class="lbl">Type</div><div class="rtypes" id="eType">${ROADS.map(r=>`<button data-t="${r.t}" class="${e.t===r.t?'on':''}">${roadIcon(r.t)}${r.n}</button>`).join('')}</div>
   <div class="lbl">Name (spoken: “turn right onto …”)</div><input id="eName" value="${esc(e.n)}">
   <label class="chk"><input type="checkbox" id="eOne" ${e.o?'checked':''}> One-way for vehicles (yellow arrow shows direction)</label>
-  ${RT(e.t).r?`<label class="chk"><input type="checkbox" id="eNv" ${e.nv?'checked':''}> 🚫 No vehicles on this piece (walking only)</label>
+  ${RT(e.t).r?`<div class="lbl">Not allowed on this piece</div><div class="row">${[['truck','🚛 Heavy trucks'],['car','🚗 Cars'],['bike','🏍️ 2-wheelers']].map(([k,t])=>`<label class="chk" style="margin-right:8px"><input type="checkbox" data-ban="${k}" ${(e.ban||[]).includes(k)?'checked':''}> ${t}</label>`).join('')}</div>
+  <label class="chk"><input type="checkbox" id="eNv" ${e.nv?'checked':''}> 🚫 No vehicles on this piece (walking only)</label>
   <label class="chk"><input type="checkbox" id="eCl" ${e.cl?'checked':''}> ⛔ Closed for everyone</label>
   ${blocks().m.get(e)?`<p class="muted" style="color:#c62828">This piece is crossed by ${blocks().m.get(e)==='all'?'a barrier — closed for everyone':'an above-ground pipe line — closed for vehicles'}.</p>`:''}`:''}
   <div class="row"><button class="ghost" id="eFlip">⇄ Flip direction</button><button class="ghost" id="eAll">Same name & type for whole road</button><button class="danger" id="eDel">Delete</button></div>
@@ -665,7 +793,18 @@ function renderEditor(){if(state!=='edit')return;
   ${MAP.bg?`<div class="lbl">Picture strength</div><input type="range" id="bgOp" min="0.2" max="1" step="0.05" value="${MAP.bgOp}">
   <label class="chk"><input type="checkbox" id="bgSee" ${MAP.roads==='light'?'checked':''}> See-through roads</label><button class="danger" id="bgDel">Remove picture</button>`:''}</div>`;
  if(sub==='check'){const iss=checkMap();subH=`<div class="ctx ${iss.length?'bad':'ok'}"><b>${iss.length?iss.length+' thing(s) to fix':'✔ All places can be reached'}</b>${iss.map(t=>`<div class="muted">• ${esc(t)}</div>`).join('')}</div>`}
+ if(sub==='disp'){const D=disp(),sg=(id,k,opts)=>`<div class="seg" id="${id}">${opts.map(([v,t])=>`<button data-v="${v}" class="${String(D[k])===String(v)?'on':''}">${t}</button>`).join('')}</div>`;
+  subH=`<div class="ctx"><b>🖥️ Map display — ${esc(CUR.code)}</b><p class="muted">Makes a crowded map easier to read. Every visitor sees it this way after ☁ Publish.</p>
+  <div class="lbl">Building names</div>${sg('dL','lbl',[['auto','Auto — no overlap'],['all','Show all'],['key','Only 📢 landmarks & gates'],['icons','Icons only']])}
+  <p class="muted">Auto hides a name that would cover another; bigger buildings and 📢 landmarks win. Zoom in and more names appear. A hidden name shows as its icon; the chosen destination always shows its name.</p>
+  <div class="lbl">Name size</div>${sg('dS','sz',[[.8,'Small'],[1,'Normal'],[1.2,'Large'],[1.4,'Extra large']])}
+  <div class="lbl">Road signs</div>${sg('dG','sg',[['show','Show'],['zoom','Only when zoomed in'],['hide','Hide']])}
+  <div class="lbl">Sign size</div>${sg('dGz','sgz',[[.7,'Small'],[1,'Normal'],[1.3,'Large']])}
+  ${MAP.bg?`<div class="lbl">Layout picture strength (lower = less busy)</div><input type="range" id="dBg" min="0.1" max="1" step="0.05" value="${MAP.bgOp}">`:''}
+  <div class="lbl">Computer and tablet screens (wider than 900 px)</div>${sg('dW','side',[['side','Menu on the left, map on the right'],['bottom','Menu at the bottom (like a phone)']])}</div>`}
  if(sub==='more')subH=`<div class="ctx"><b>${esc(CUR.code)} map</b>
+  <div class="lbl">Announce places passed on the way</div><div class="seg" id="mAnn">${[['all','All places'],['important','Only 📢 landmarks'],['off','Off']].map(([k,t])=>`<button data-a="${k}" class="${(MAP.ann||'all')===k?'on':''}">${t}</button>`).join('')}</div>
+  <p class="muted">Junctions, railway crossings and pedestrian crossings are always announced.</p>
   <div class="lbl">Metres per map unit (used until GPS setup)</div><input id="mMpu" type="number" step="0.1" min="0.05" value="${MAP.mpu||DEFAULT_MPU}">
   <div class="row" style="margin-top:10px"><button class="primary" id="mCopy">Copy this plant's map code</button></div>
   <div class="lbl">Load a map code into ${esc(CUR.code)}</div><textarea id="mCode" rows="3" placeholder="Paste a map code here"></textarea>
@@ -674,7 +813,7 @@ function renderEditor(){if(state!=='edit')return;
  sheet.innerHTML=`<div class="row between"><h2 style="margin:4px 0">🗺️ ${esc(CUR.code)} map editor</h2><div class="row">${LIVE.url?`<button class="primary" id="ePub">☁ Publish</button>`:''}<button class="go" id="eDone">✔ Done</button></div></div>
  <div class="tools">${TL.map(([k,i,t])=>`<button data-t="${k}" class="${tool===k?'on':''}">${i}<br>${t}</button>`).join('')}</div>
  <div class="ctx">${ctx}</div>
- <div class="row"><button class="ghost" id="eUndo" ${UNDO.length?'':'disabled style="opacity:.45"'}>↶ Undo${UNDO.length?' ('+UNDO.length+')':''}</button><button class="ghost" id="eRedo" ${REDO.length?'':'disabled style="opacity:.45"'}>↷ Redo${REDO.length?' ('+REDO.length+')':''}</button><button class="ghost" data-s="bg">🖼️ Picture</button><button class="ghost" data-s="check">✔ Check</button><button class="ghost" data-s="more">⋯ More</button></div>${subH}`;
+ <div class="row"><button class="ghost" id="eUndo" ${UNDO.length?'':'disabled style="opacity:.45"'}>↶ Undo${UNDO.length?' ('+UNDO.length+')':''}</button><button class="ghost" id="eRedo" ${REDO.length?'':'disabled style="opacity:.45"'}>↷ Redo${REDO.length?' ('+REDO.length+')':''}</button><button class="ghost" data-s="bg">🖼️ Picture</button><button class="ghost" data-s="check">✔ Check</button><button class="ghost" data-s="disp">🖥️ Display</button><button class="ghost" data-s="more">⋯ More</button></div>${subH}`;
  bindEditor()}
 function on(id,ev,fn){const el=$('#'+id);if(el)el.addEventListener(ev,fn)}
 function bindEditor(){
@@ -701,11 +840,22 @@ function bindEditor(){
   on('pRes','change',e=>{pushUndo();p.restrict=e.target.checked;changed()});
   on('pAtt','click',()=>{pushUndo();p.node=nearestRoad([p.r[0]+p.r[2]/2,p.r[1]+p.r[3]/2]);changed();toast('Joined to nearest road')});
   on('pStart','click',()=>{MAP.start=p.id;changed()});
+  on('oAdd','click',()=>{pushUndo();p.opts=p.opts||[];p.opts.push({id:uid('o'),n:p.opts.length?'Point '+(p.opts.length+1):'Unloading point 1',node:p.node,via:[]});changed();setTimeout(()=>{const x=sheet.querySelectorAll('[data-on]');const l=x[x.length-1];if(l){l.focus();l.select()}},50)});
+  on('oDone','click',()=>{OPK=null;renderEditor()});
+  sheet.querySelectorAll('[data-on]').forEach(x=>x.onchange=()=>{pushUndo();p.opts[+x.dataset.on].n=x.value.trim()||'Point';saveMap();renderEditor()});
+  sheet.querySelectorAll('[data-oi]').forEach(x=>x.onchange=()=>{pushUndo();const v=x.value.trim();if(v)p.opts[+x.dataset.oi].i=v;else delete p.opts[+x.dataset.oi].i;saveMap()});
+  sheet.querySelectorAll('[data-od]').forEach(x=>x.onclick=()=>{pushUndo();p.opts.splice(+x.dataset.od,1);if(!p.opts.length)delete p.opts;OPK=null;changed()});
+  sheet.querySelectorAll('[data-os]').forEach(x=>x.onclick=()=>{OPK={pid:p.id,i:+x.dataset.os,what:'stop'};renderEditor()});
+  sheet.querySelectorAll('[data-ov]').forEach(x=>x.onclick=()=>{OPK={pid:p.id,i:+x.dataset.ov,what:'via'};renderEditor()});
+  sheet.querySelectorAll('[data-oc]').forEach(x=>x.onclick=()=>{pushUndo();p.opts[+x.dataset.oc].via=[];changed()});
+  sheet.querySelectorAll('[data-op]').forEach(x=>x.onclick=()=>showOptRoute(p,p.opts[+x.dataset.op]));
+  {const ob=$('#oBan');if(ob)ob.scrollIntoView({block:'nearest'})}on('pLm','change',e=>{pushUndo();p.lm=e.target.checked;if(!p.lm)delete p.lm;changed()});on('pFirst','change',e=>{pushUndo();if(e.target.checked)MAP.first=p.id;else if(MAP.first===p.id)delete MAP.first;changed()});
   on('pDel','click',()=>{pushUndo();deletePlace(p.id);sel=null;changed()})}
  if(sel&&sel.k==='edge'){const e=MAP.edges[sel.i],orig=e.n;once('eName');
   sheet.querySelectorAll('#eType button').forEach(b=>b.onclick=()=>{pushUndo();const was=RT(e.t).n;e.t=b.dataset.t;if(!e.n||e.n===was)e.n=RT(e.t).n;changed()});
   on('eName','input',ev=>{e.n=ev.target.value;saveMap()});
   on('eOne','change',ev=>{pushUndo();e.o=ev.target.checked?1:0;changed()});
+  sheet.querySelectorAll('[data-ban]').forEach(c=>c.onchange=()=>{pushUndo();const b=new Set(e.ban||[]);c.checked?b.add(c.dataset.ban):b.delete(c.dataset.ban);e.ban=[...b];if(!e.ban.length)delete e.ban;changed()});
   on('eNv','change',ev=>{pushUndo();e.nv=ev.target.checked?1:0;changed()});on('eCl','change',ev=>{pushUndo();e.cl=ev.target.checked?1:0;changed()});
   on('eFlip','click',()=>{pushUndo();[e.a,e.b]=[e.b,e.a];e.o=1;changed()});
   on('eAll','click',()=>{pushUndo();MAP.edges.forEach(x=>{if(x.n===orig){x.n=e.n;x.t=e.t}});changed();toast('Applied to all pieces of '+(orig||'this road'))});
@@ -721,8 +871,11 @@ function bindEditor(){
  on('bgOp','input',e=>{MAP.bgOp=+e.target.value;saveMap();rebuildSoon()});
  on('bgSee','change',e=>{MAP.roads=e.target.checked?'light':'solid';changed()});
  on('bgDel','click',()=>{MAP.bg=null;changed()});
- on('mMpu','change',e=>{const v=+e.target.value;if(v>0){MAP.mpu=v;saveMap()}});
+ sheet.querySelectorAll('#mAnn button').forEach(b=>b.onclick=()=>{MAP.ann=b.dataset.a;saveMap();renderEditor()});on('mMpu','change',e=>{const v=+e.target.value;if(v>0){MAP.mpu=v;saveMap()}});
  on('mCopy','click',()=>copy(JSON.stringify(MAP)));
+ [['dL','lbl',String],['dS','sz',Number],['dG','sg',String],['dGz','sgz',Number],['dW','side',String]].forEach(([id,k,f])=>sheet.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{
+  const D=disp();D[k]=f(b.dataset.v);MAP.disp=D;saveMap();renderEditor();if(k==='side'){resize()}else buildWorld()}));
+ on('dBg','input',e=>{MAP.bgOp=+e.target.value;saveMap();rebuildSoon()});
  on('mLoad','click',()=>{try{const m=JSON.parse($('#mCode').value);if(!m.nodes||!m.edges||!m.places)throw 0;pushUndo();setMap(m);calibrate();sel=null;changed();fitAll();toast('Map loaded')}catch(e){toast('That is not a valid map code')}});
  on('mDemo','click',()=>{pushUndo();setMap(yanakandlaMap());calibrate();sel=null;changed();fitAll();toast('Sample map restored (Undo to go back)')});
  on('mBlank','click',()=>{pushUndo();setMap(Object.assign(blankMap(),{bg:MAP.bg,bgOp:MAP.bgOp,w:MAP.w,h:MAP.h}));calibrate();sel=null;tool='road';changed();toast('Map cleared — Undo to bring it back')})}
@@ -734,6 +887,7 @@ function loadBg(f){compress(f,1800,'image/jpeg',.75,(d,img)=>{pushUndo();const n
 function checkMap(){const out=[];const vis=MAP.places;if(!vis.length)out.push('No buildings yet — use “Building”.');const st=P(MAP.start)||vis[0];if(!st)return out;
  if(!N(st.node))out.push(st.n+' is not joined to a road.');
  vis.forEach(p=>{if(p.id===st.id)return;if(!N(p.node)){out.push(p.n+' is not joined to a road.');return}
+  (p.opts||[]).forEach(o=>{const k=OPT[p.id];OPT[p.id]=o.id;if(!makeRoute(st.node,p.id,null,'walk'))out.push(p.n+' – '+o.n+': no route through its points — check the stop point and route points.');if(k)OPT[p.id]=k;else delete OPT[p.id]});
   if(!makeRoute(st.node,p.id,null,'walk'))out.push(p.n+' cannot be reached from '+st.n+' — connect its road.');
   else if(!p.hide&&!makeRoute(st.node,p.id,null,'drive'))out.push(p.n+' can only be reached on foot.')});
  const names={};vis.forEach(p=>{names[p.n]=(names[p.n]||0)+1});Object.keys(names).filter(n=>names[n]>1).forEach(n=>out.push('Two places are called “'+n+'”.'));
@@ -747,15 +901,21 @@ $('#menuBtn').onclick=()=>{if(state==='nav')return;isAdmin()?openPanel():visitor
 function visitorMenu(){state='vmenu';sheet.classList.remove('ed');setChrome(false);
  sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">Menu</h2><button class="iconbtn" id="vmX" aria-label="Close">✕</button></div>
  ${hero()}
- <div class="lbl">Voice language</div><div class="seg" id="vmLang">${Object.entries({en:'English',hi:'हिन्दी',te:'తెలుగు'}).map(([k,v])=>`<button data-l="${k}" class="${CFG.lang===k?'on':''}">${v}</button>`).join('')}</div>
+ <div class="lbl">Voice language</div><div class="seg" id="vmLang">${Object.entries(LNAME).map(([k,v])=>`<button data-l="${k}" class="${CFG.lang===k?'on':''}">${v}</button>`).join('')}</div>
+ <div class="lbl">Announce places on the way</div><div class="seg" id="vmAnn"><button data-a="1" class="${CFG.ann!==false?'on':''}">📢 On</button><button data-a="0" class="${CFG.ann===false?'on':''}">Off</button></div>
  <div class="lbl">Voice guidance</div><div class="seg" id="vmMute"><button data-m="0" class="${CFG.mute?'':'on'}">🔊 On</button><button data-m="1" class="${CFG.mute?'on':''}">🔇 Off</button></div>
  <div class="note" style="margin-top:14px"><b>Plant safety rules</b><br>• Speed limit 20 km/h inside the plant<br>• Helmet and safety vest compulsory<br>• Follow signs and the security staff's instructions<br>• Walk only on marked walkways</div>
+ ${emgOn()?`<button class="danger" id="vmEmg" style="width:100%;margin-bottom:8px">🆘 Emergency</button>`:''}
+ ${installBtn()}
+ ${LIVE.url?`<button class="ghost" id="vmFb" style="width:100%;margin-bottom:8px">📝 Report a problem on a road</button>`:''}
+ ${indCfg().on?`<button class="ghost" id="vmInd" style="width:100%;margin-bottom:8px">🦺 Safety induction & rules</button>`:''}
  <button class="ghost" id="vmRx" style="width:100%;margin-bottom:8px">🚧 Road restrictions${liveR().length?' ('+liveR().length+' active)':''}</button>
  <button class="ghost" id="vmPlant" style="width:100%">🏭 Change plant</button>
  ${DB.kiosk?'':`<button class="ghost" id="vmAdmin" style="width:100%;margin-top:8px">🔒 Admin login</button>`}`;
  sheet.querySelectorAll('#vmLang button').forEach(b=>b.onclick=()=>{CFG.lang=b.dataset.l;saveCfg();syncVoiceBtns();speak(T().straight);visitorMenu()});
+ sheet.querySelectorAll('#vmAnn button').forEach(b=>b.onclick=()=>{CFG.ann=b.dataset.a==='1';saveCfg();visitorMenu()});
  sheet.querySelectorAll('#vmMute button').forEach(b=>b.onclick=()=>{CFG.mute=b.dataset.m==='1';saveCfg();syncVoiceBtns();visitorMenu()});
- $('#vmX').onclick=home;$('#vmRx').onclick=restrList;$('#vmPlant').onclick=plantPicker;const va=$('#vmAdmin');if(va)va.onclick=adminLogin;requestAnimationFrame(layoutFloat)}
+ $('#vmX').onclick=home;$('#vmRx').onclick=restrList;const ve=$('#vmEmg');if(ve)ve.onclick=emergency;const vf=$('#vmFb');if(vf)vf.onclick=()=>fbForm(true);bindInstall();const vi=$('#vmInd');if(vi)vi.onclick=()=>openInd(false);$('#vmPlant').onclick=plantPicker;const va=$('#vmAdmin');if(va)va.onclick=adminLogin;requestAnimationFrame(layoutFloat)}
 function adminLogin(){if(DB.kiosk){toast('This is the visitor app — editing is not available');return}state='login';setChrome(false);sheet.classList.remove('ed');const first=!DB.pinh&&!(LIVE.url&&LIVE.ok&&!LIVE.setup);
  sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">🔒 Admin ${first?'setup':'login'}</h2><button class="iconbtn" id="lgX" aria-label="Close">✕</button></div>
  ${first?`<p class="muted">No admin PIN has been set yet. Create one now — only the admin should know it.</p><div class="lbl">New PIN (4–8 digits)</div><input id="lg1" type="password" inputmode="numeric" maxlength="8"><div class="lbl">Repeat PIN</div><input id="lg2" type="password" inputmode="numeric" maxlength="8">`
@@ -771,9 +931,9 @@ function logout(){unlocked=false;try{sessionStorage.removeItem('prn_admin')}catc
 $('#closePanel').onclick=()=>{$('#panel').classList.add('hidden');if(state==='home'||state==='plants')home()};
 const appBase=()=>CFG.url||location.href.split(/[?#]/)[0];
 function linkFor(from){const q=new URLSearchParams({plant:CUR.id,from});if(Object.keys(MAP.g).length)q.set('c',b64e(JSON.stringify({g:MAP.g})));return appBase()+'?'+q.toString()}
-const ADMIN=['plant','map','gps','qr','live','set'];$('#logoutBtn').onclick=logout;
+const ADMIN=['plant','map','gps','qr','ind','live','set'];$('#logoutBtn').onclick=logout;
 function renderPanel(){$('#panelTitle').textContent=`${CUR.code} · Admin`;
- $('#tabs').innerHTML=[['plant','🏭 Plant & company'],['map','🗺️ Map editor'],['gps','📍 GPS setup'],['qr','🔳 QR posters'],['live','🚧 Live & departments'],['set','⚙️ Settings & download']].map(([k,t])=>`<button data-t="${k}" class="${tab===k?'on':''}">${t}</button>`).join('');
+ $('#tabs').innerHTML=[['plant','🏭 Plant & company'],['map','🗺️ Map editor'],['gps','📍 GPS setup'],['qr','🔳 QR posters'],['ind','🦺 Induction'],['live','🚧 Live & departments'],['set','⚙️ Settings & download']].map(([k,t])=>`<button data-t="${k}" class="${tab===k?'on':''}">${t}</button>`).join('');
  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;addMode=false;renderPanel()});const B=$('#panelBody');
  if(!isAdmin()){$('#panel').classList.add('hidden');adminLogin();return}
  if(tab==='plant'&&addMode){B.innerHTML=`<h3>Add a new plant</h3><div class="g2"><div><div class="lbl">Short code</div><input id="aCode" maxlength="8" placeholder="e.g. KGU"></div><div><div class="lbl">Plant name</div><input id="aName" placeholder="e.g. Kolkata Grinding Unit"></div></div>
@@ -790,6 +950,8 @@ function renderPanel(){$('#panelTitle').textContent=`${CUR.code} · Admin`;
   <div class="g2"><div><div class="lbl">Short code</div><input id="cCode" maxlength="8" value="${esc(CUR.code)}"></div><div><div class="lbl">Plant name</div><input id="cName" value="${esc(CUR.name)}"></div></div>
   <div class="lbl">Company name</div><input id="cCo" value="${esc(CUR.company)}">
   <div class="lbl">Address / place</div><input id="cAddr" value="${esc(CUR.addr)}">
+  <div class="lbl">Emergency numbers shown to visitors (🆘)</div><div class="g2"><input id="cSec" inputmode="tel" placeholder="Security control room" value="${esc((CUR.emg||{}).sec)}"><input id="cFire" inputmode="tel" placeholder="Fire station / fire team" value="${esc((CUR.emg||{}).fire)}"></div>
+  <div class="g2" style="margin-top:6px"><input id="cAmb" inputmode="tel" placeholder="Ambulance / OHC" value="${esc((CUR.emg||{}).amb)}"><input id="cSafe" inputmode="tel" placeholder="Safety officer" value="${esc((CUR.emg||{}).safe)}"></div>
   <div class="lbl">Plant photo</div>${CUR.photo?`<img src="${esc(CUR.photo)}" alt="Plant photo" style="width:100%;max-height:160px;object-fit:cover;border-radius:12px">`:'<p class="muted">No photo yet.</p>'}
   <div class="row" style="margin-top:6px"><label class="primary" style="display:flex;align-items:center;border-radius:24px;min-height:44px;padding:0 16px">📷 ${CUR.photo?'Change':'Add'} photo<input type="file" id="cPhoto" accept="image/*" hidden></label>${CUR.photo?`<button class="ghost" id="cPhotoX">Remove</button>`:''}</div>
   <div class="lbl">Plant location (main gate) — latitude, longitude</div>
@@ -804,7 +966,7 @@ function renderPanel(){$('#panelTitle').textContent=`${CUR.code} · Admin`;
   $('#cHere').onclick=()=>{if(!navigator.geolocation){toast('GPS not available');return}toast('Getting location…');navigator.geolocation.getCurrentPosition(p=>{$('#cLat').value=p.coords.latitude.toFixed(6);$('#cLng').value=p.coords.longitude.toFixed(6);toast('Location filled — tap Save')},e=>toast('GPS blocked: open the app from its https web address'),{enableHighAccuracy:true,timeout:20000})};
   $('#cSave').onclick=()=>{DB.group=$('#gName').value.trim();DB.brand=$('#gBrand').value.trim();DB.logo=$('#gLogo').value.trim()||'MH';
    const code=$('#cCode').value.trim().toUpperCase()||CUR.code;if(DB.plants.some(p=>p!==CUR&&p.code===code)){toast('Code already used by another plant');return}
-   CUR.code=code;CUR.name=$('#cName').value.trim();CUR.company=$('#cCo').value.trim();CUR.addr=$('#cAddr').value.trim();
+   CUR.code=code;CUR.name=$('#cName').value.trim();CUR.company=$('#cCo').value.trim();CUR.addr=$('#cAddr').value.trim();CUR.emg={sec:$('#cSec').value.trim(),fire:$('#cFire').value.trim(),amb:$('#cAmb').value.trim(),safe:$('#cSafe').value.trim()};
    const la=parseFloat($('#cLat').value),lo=parseFloat($('#cLng').value);CUR.ll=isFinite(la)&&isFinite(lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180?[la,lo]:null;
    saveDB();setTitle();renderPanel();toast('Saved')};
   $('#cMap').onclick=openEditor;
@@ -828,6 +990,7 @@ function renderPanel(){$('#panelTitle').textContent=`${CUR.code} · Admin`;
   const qf=$('#qFrom');if(!qf)return;const draw=()=>{const l=linkFor(qf.value);$('#qLink').textContent=l;qr($('#qrBox'),l,220)};qf.onchange=draw;draw();
   $('#qCopy').onclick=()=>copy(linkFor(qf.value));$('#qPoster').onclick=()=>poster(qf.value);return}
  if(tab==='live'){renderLive(B);return}
+ if(tab==='ind'){renderIndAdmin(B);return}
  if(tab==='set'){B.innerHTML=`<h3>Publish — two copies</h3>
   <div class="note"><b>👥 Visitor copy</b> — for the public, drivers and guests. Navigation only: no admin login, no editing. Put this one on GitHub Pages / Netlify and on the QR posters.<br><br><b>🔒 Admin copy</b> — keep this for yourself and other admins. Same maps plus Admin login to edit. Do not share it publicly.</div>
   <button class="go" id="sDlV" style="width:100%">⬇ Download VISITOR copy (${DB.plants.length} plants)</button>
@@ -837,7 +1000,7 @@ function renderPanel(){$('#panelTitle').textContent=`${CUR.code} · Admin`;
   <div class="row" style="margin-top:8px"><button class="ghost" id="sCopy">Copy all-plant backup code</button><button class="ghost" id="sRestore">Use data built into this file</button></div>
   <div class="lbl">Load backup code</div><textarea id="sCode" rows="3" placeholder="Paste a backup code"></textarea><button class="ghost" id="sLoad" style="margin-top:6px">Load backup</button>
   <h3>App</h3><div class="lbl">App web address (used inside QR codes)</div><input id="sUrl" placeholder="https://yourname.github.io/plant-route/" value="${esc(CFG.url)}">
-  <div class="lbl">Voice language</div><select id="sLang">${Object.entries({en:'English',hi:'Hindi (हिन्दी)',te:'Telugu (తెలుగు)'}).map(([k,v])=>`<option value="${k}" ${CFG.lang===k?'selected':''}>${v}</option>`).join('')}</select>
+  <div class="lbl">Voice language</div><select id="sLang">${Object.entries(LNAME).map(([k,v])=>`<option value="${k}" ${CFG.lang===k?'selected':''}>${v}</option>`).join('')}</select>
   <div class="row" style="margin-top:10px"><button class="ghost" id="sTest">🔊 Test voice</button><button class="primary" id="sSave">Save</button></div>
   <p class="muted">Storage used on this phone: ${(JSON.stringify(DB).length/1048576).toFixed(2)} MB of about 5 MB.</p>`;
   $('#sDl').onclick=()=>downloadApp(false);$('#sDlV').onclick=()=>downloadApp(true);
@@ -873,8 +1036,8 @@ const LIVE={url:'',ok:false,setup:false,ver:0,restr:[],depts:[],at:0};
 let ADMINPIN=null,DEPT=null,RSEL=[];
 try{LIVE.url=localStorage.getItem('prn_server')||DB.server||''}catch(e){LIVE.url=DB.server||''}
 try{const c=JSON.parse(localStorage.getItem('prn_restr')||'null');if(c&&c.url===LIVE.url)LIVE.restr=c.restr||[]}catch(e){}
-const KIND={drive:'Closed to vehicles (walking allowed)',all:'Closed to everyone',caution:'Caution — slow down'};
-const KCOL={drive:'#e65100',all:'#212121',caution:'#f9a825'};
+const KIND={drive:'Closed to vehicles (walking allowed)',truck:'No heavy trucks',all:'Closed to everyone',caution:'Caution — slow down'};
+const KCOL={drive:'#e65100',truck:'#6a1b9a',all:'#212121',caution:'#f9a825'};
 function liveR(){const now=Date.now();if(!CUR)return[];const E=liveEdges();
  return LIVE.restr.filter(r=>r.plant===CUR.id&&r.until>now&&r.from<=now+60000).map(r=>{
   let e=null;if(r.road){const [a,b]=r.road.split('|');e=E.find(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a))||null}
@@ -884,18 +1047,19 @@ async function liveGet(a){const u=LIVE.url+(LIVE.url.includes('?')?'&':'?')+'a='
 async function livePost(body){const res=await fetch(LIVE.url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return res.json()}
 async function liveSync(quiet){if(!LIVE.url)return;
  try{const st=await liveGet('state');LIVE.ok=true;LIVE.setup=!!st.setup;LIVE.depts=st.depts||[];LIVE.at=Date.now();
-  const before=JSON.stringify(LIVE.restr.map(r=>r.id));LIVE.restr=st.restr||[];try{localStorage.setItem('prn_restr',JSON.stringify({url:LIVE.url,restr:LIVE.restr}))}catch(e){}
+  const before=JSON.stringify(LIVE.restr.map(r=>r.id));LIVE.restr=st.restr||[];LIVE.emg=st.emg||null;try{localStorage.setItem('prn_restr',JSON.stringify({url:LIVE.url,restr:LIVE.restr}))}catch(e){}
   let mapChanged=false;
   if(st.ver&&st.ver!==(DB.livever||0)&&!DB.dirty){const m=await liveGet('map');if(m.db&&m.db.plants&&m.db.plants.length){const cur=CUR.id,pinh=DB.pinh;DB=m.db;DB.livever=m.ver;DB.pinh=DB.pinh||pinh;delete DB.dirty;
    DB.plants.forEach(p=>normMap(p.map));try{localStorage.setItem('prn_db',JSON.stringify(DB))}catch(e){}usePlant(DB.plants.some(p=>p.id===cur)?cur:DB.cur);setTitle();mapChanged=true;if(!quiet)toast('Map updated by admin')}}
   const changed=mapChanged||before!==JSON.stringify(LIVE.restr.map(r=>r.id));
   if(changed){BLKkey='';if(nav.run){checkRouteBlocked()}else if(state==='home')home();else if(state!=='edit'&&state!=='restrict'&&state!=='rxform')buildWorld()}
   if(state==='rxlist')restrList();
+  checkEmg();if(state==='ectl'){const act=LIVE.emg&&LIVE.emg.active;if(act&&$('#ecRoll'))loadRoll();else if(!!act!==!!$('#ecRoll'))emgControl()}
  }catch(e){LIVE.ok=false}}
 function checkRouteBlocked(){const r=nav.route;if(!r||!r.nodes)return;const AD=adjacency(CFG.mode);
- for(let i=0;i<r.nodes.length-1;i++){if(!(AD[r.nodes[i]]||[]).some(x=>x.to===r.nodes[i+1])){speak(T().off);showAlert('🚧 Road ahead closed — new route',4000);const p=nav.pos||posAt(r,nav.dist);reroute([p.x,p.y]);return}}
+ for(let i=0;i<r.nodes.length-1;i++){if(!(AD[r.nodes[i]]||[]).some(x=>x.to===r.nodes[i+1])){speak(T().off,{p:3});showAlert('🚧 Road ahead closed — new route',4000);const p=nav.pos||posAt(r,nav.dist);reroute([p.x,p.y]);return}}
  buildWorld()}
-setInterval(()=>liveSync(true),60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveSync(true)});
+setInterval(()=>liveSync(true),20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveSync(true)});
 const fmtT=t=>new Date(t).toLocaleString([],{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
 const localDT=t=>{const d=new Date(t-new Date().getTimezoneOffset()*60000);return d.toISOString().slice(0,16)};
 function restrList(){state='rxlist';sheet.classList.remove('ed');setChrome(false);const L=liveR();
@@ -904,9 +1068,10 @@ function restrList(){state='rxlist';sheet.classList.remove('ed');setChrome(false
  ${LIVE.url?`<p class="muted">${LIVE.ok?'Live — updated '+fmtT(LIVE.at):'Live service not reachable — showing last known list'}</p>`:`<p class="muted">The live service is not connected yet (Admin → 🚧 Live & departments).</p>`}
  ${L.length?L.map(x=>`<div class="cal"><span class="dot" style="background:${KCOL[x.kind]}">🚧</span><div><b>${esc(KIND[x.kind]||x.kind)}</b><div>${esc(x.r.reason)}</div><div class="muted">${esc(x.r.dept)}${x.r.by?' · '+esc(x.r.by):''} · until ${fmtT(x.r.until)}${x.e&&x.e.n?' · '+esc(x.e.n):''}</div></div>
    <button class="ghost" data-see="${esc(x.r.id)}">Show</button>${canDel(x)?`<button class="danger" data-rm="${esc(x.r.id)}">Remove</button>`:''}</div>`).join(''):'<p>No active restrictions. All roads are open.</p>'}
+ ${LIVE.url&&!DB.kiosk&&(DEPT||isAdmin())?`<button class="danger" id="rlEmg" style="width:100%;margin-top:12px">🚨 Emergency control</button>`:''}
  ${LIVE.url&&!DB.kiosk?`<button class="primary" id="rlAdd" style="width:100%;margin-top:12px">＋ Report a restriction (department)</button>`:''}
  ${DEPT?`<p class="muted">Logged in: ${esc(DEPT.name)}${DEPT.by?' · '+esc(DEPT.by):''} <a href="#" id="rlOut">log out</a></p>`:''}`;
- $('#rlX').onclick=home;const ad=$('#rlAdd');if(ad)ad.onclick=()=>DEPT||isAdmin()?startRestrict():deptLogin();const lo=$('#rlOut');if(lo)lo.onclick=e=>{e.preventDefault();DEPT=null;restrList()};
+ $('#rlX').onclick=home;const ad=$('#rlAdd');if(ad)ad.onclick=()=>DEPT||isAdmin()?startRestrict():deptLogin();const re=$('#rlEmg');if(re)re.onclick=emgControl;const lo=$('#rlOut');if(lo)lo.onclick=e=>{e.preventDefault();DEPT=null;restrList()};
  sheet.querySelectorAll('[data-see]').forEach(b=>b.onclick=()=>{const x=L.find(y=>y.r.id===b.dataset.see);if(x)fit(x.p[0]-60,x.p[1]-60,x.p[0]+60,x.p[1]+60)});
  sheet.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again';return}
   const body=isAdmin()&&ADMINPIN?{a:'delR',id:b.dataset.rm,pin:ADMINPIN,by:'Admin'}:{a:'delR',id:b.dataset.rm,dept:DEPT.name,pin:DEPT.pin,by:DEPT.by};
@@ -932,7 +1097,7 @@ function restrictTap(w){let best=-1,bd=24/cam.z;MAP.edges.forEach((e,i)=>{if(!N(
 function restrForm(){state='rxform';sheet.classList.remove('ed');const now=Date.now();
  sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">🚧 Restriction details</h2><button class="iconbtn" id="rfX" aria-label="Back">✕</button></div>
  <p class="muted">${RSEL.length} road piece${RSEL.length>1?'s':''}: ${esc([...new Set(RSEL.map(i=>MAP.edges[i].n))].join(', '))}</p>
- <div class="lbl">Type</div><div class="seg" id="rfK">${Object.entries({drive:'🚫 No vehicles',all:'⛔ Closed to all',caution:'⚠ Caution'}).map(([k,v],i)=>`<button data-k="${k}" class="${i===0?'on':''}">${v}</button>`).join('')}</div>
+ <div class="lbl">Type</div><div class="seg" id="rfK">${Object.entries({drive:'🚫 No vehicles',truck:'🚛 No trucks',all:'⛔ Closed to all',caution:'⚠ Caution'}).map(([k,v],i)=>`<button data-k="${k}" class="${i===0?'on':''}">${v}</button>`).join('')}</div>
  <div class="lbl">Reason (visitors see and hear this)</div><input id="rfR" maxlength="120" placeholder="e.g. Crane lifting work, hydrant pipe repair, conveyor maintenance">
  <div class="g2"><div><div class="lbl">From</div><input id="rfF" type="datetime-local" value="${localDT(now)}"></div><div><div class="lbl">Until</div><input id="rfU" type="datetime-local" value="${localDT(now+8*3600e3)}"></div></div>
  <div class="row" style="margin-top:6px">${[[2,'2 h'],[8,'8 h'],[24,'1 day'],[72,'3 days']].map(([h,t])=>`<button class="ghost" data-h="${h}">${t}</button>`).join('')}</div>
@@ -969,7 +1134,9 @@ function renderLive(B){const st=!LIVE.url?'Not connected':LIVE.ok?(LIVE.setup?'C
  ${LIVE.depts.map(d=>`<div class="cal"><div><b>${esc(d)}</b></div><button class="ghost" data-dd="${esc(d)}">Remove</button></div>`).join('')||'<p class="muted">No departments yet.</p>'}
  <div class="g2" style="margin-top:6px"><input id="lvDn" placeholder="Department e.g. Safety"><input id="lvDp" type="password" inputmode="numeric" maxlength="8" placeholder="Its PIN (4–8 digits)"></div>
  <div class="row" style="margin-top:6px"><button class="primary" id="lvDa">＋ Add / change PIN</button>${['Safety','Mechanical','Electrical','Civil','Security','Production','Logistics'].filter(x=>!LIVE.depts.includes(x)).map(x=>`<button class="ghost" data-dq="${x}">${x}</button>`).join('')}</div>
- <h3>4. Road restrictions</h3><button class="ghost" id="lvR" style="width:100%">🚧 View / add restrictions (${liveR().length} active at ${esc(CUR.code)})</button>`:''}
+ <h3>4. Road restrictions</h3><button class="ghost" id="lvR" style="width:100%">🚧 View / add restrictions (${liveR().length} active at ${esc(CUR.code)})</button>
+ <h3>🚨 Emergency</h3><button class="danger" id="lvEmg" style="width:100%">🚨 ${LIVE.emg&&LIVE.emg.active?'Emergency ACTIVE — open control':'Declare emergency / mock drill'}</button>
+ <h3>5. Usage & visitor feedback</h3><div class="row"><button class="primary" id="lvRep">📊 Report — last 30 days</button><button class="ghost" id="lvRep7">Last 7 days</button></div><div id="repBox"></div>`:''}
  <p class="muted" style="margin-top:14px">Works when the app is opened from its web address (Netlify / GitHub Pages). It cannot reach the live service inside the chat preview.</p>`;
  $('#lvC').onclick=async()=>{const u=$('#lvU').value.trim();if(u&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){toast('Paste the Apps Script web app URL');return}
   LIVE.url=u;DB.server=u;try{localStorage.setItem('prn_server',u)}catch(e){}if(!u){LIVE.ok=false;renderPanel();return}toast('Connecting…');await liveSync(true);toast(LIVE.ok?'Connected':'Not reachable — check the URL and that access is "Anyone"');renderPanel()};
@@ -980,11 +1147,301 @@ function renderLive(B){const st=!LIVE.url?'Not connected':LIVE.ok?(LIVE.setup?'C
  B.querySelectorAll('[data-dq]').forEach(b=>b.onclick=()=>{$('#lvDn').value=b.dataset.dq;$('#lvDp').focus()});
  on('lvDa','click',async()=>{if(!await need())return;const r=await livePost({a:'adddept',pin:ADMINPIN,dept:$('#lvDn').value.trim(),deptpin:$('#lvDp').value.trim()});if(!r.ok){toast(r.err);return}toast(r.updated?'PIN changed':'Department added');await liveSync(true);renderPanel()});
  B.querySelectorAll('[data-dd]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again';return}if(!await need())return;const r=await livePost({a:'deldept',pin:ADMINPIN,dept:b.dataset.dd});toast(r.ok?'Removed':r.err);await liveSync(true);renderPanel()});
- on('lvR','click',()=>{$('#panel').classList.add('hidden');restrList()})}
+ on('lvR','click',()=>{$('#panel').classList.add('hidden');restrList()});on('lvRep','click',()=>loadReport(30));on('lvEmg','click',()=>{$('#panel').classList.add('hidden');emgControl()});on('lvRep7','click',()=>loadReport(7))}
+
+/* ===================== VISITOR GPS: start from my location, blue dot ===================== */
+let GPS=null,gWatch=null,fromManual=!!qs.get('from');
+const gpsOK=()=>!!CAL&&!!navigator.geolocation&&window.isSecureContext;
+function ensureWatch(){if(gWatch!=null||!navigator.geolocation)return;
+ try{gWatch=navigator.geolocation.watchPosition(onFix,e=>{if(nav.run&&nav.gps){const g=$('#nGps');if(g)g.textContent='GPS error: '+e.message+' — allow location for this site, and open the app from its https address.'}else if(state==='home'&&fromId==='__gps'){const t=$('#gpsTxt');if(t)t.textContent='Location not available: '+e.message}},{enableHighAccuracy:true,maximumAge:2000,timeout:20000})}catch(e){}}
+function onFix(p){GPS={m:CAL?project(p.coords.latitude,p.coords.longitude):null,acc:p.coords.accuracy||99,t:Date.now(),raw:p};
+ if(nav.run&&nav.gps){onGps(p);return}if(!GPS.m)return;apply();checkGate(GPS.m);
+ const n=nearPlace(GPS.m);
+ if(state==='home'&&!fromManual&&fromId!=='__gps'&&GPS.acc<60&&n&&n.d<400){fromId='__gps';home();return}
+ if(state==='home'&&fromId==='__gps'){const t=$('#gpsTxt');if(t)t.textContent=gpsText()}}
+function nearPlace(m){let best=null;MAP.places.forEach(p=>{if(p.hide||!N(p.node))return;const r=p.r,dx=Math.max(r[0]-m[0],0,m[0]-r[0]-r[2]),dy=Math.max(r[1]-m[1],0,m[1]-r[1]-r[3]);const d=Math.hypot(dx,dy)*MPU();if(!best||d<best.d)best={p,d}});return best}
+function gpsText(){if(!GPS||!GPS.m)return'Finding your location…';const n=nearPlace(GPS.m);return`📍 GPS ±${Math.round(GPS.acc)} m${n?' · '+(n.d<15?'at ':'near ')+n.p.n+(n.d>=15?' ('+Math.round(n.d)+' m)':''):''}`}
+function nearestNode(m,mode){const AD=adjacency(mode||CFG.mode);let best=null,bd=1e9;for(const k in MAP.nodes){if(!AD[k]||!AD[k].length)continue;const d=dist(N(k),m);if(d<bd){bd=d;best=k}}return best}
+function fromLabel(){return fromId==='__gps'?'my current location (GPS)':(P(fromId)||{}).n}
+function routeFrom(destId,mode){mode=mode||CFG.mode;if(fromId==='__gps'){if(!GPS||!GPS.m)return null;let best=null;
+  liveEdges().forEach(e=>{if(!routable(e,mode))return;const q=projSeg(GPS.m,N(e.a),N(e.b));if(!best||q.d<best.q.d)best={e,q}});if(!best)return null;
+  const ends=best.e.o&&mode==='drive'?[best.e.b]:[best.e.a,best.e.b];let rb=null;ends.forEach(k=>{const r=makeRoute(k,destId,best.q.p,mode,best.e.n);if(r&&(!rb||r.total<rb.total))rb=r});return rb}return P(fromId)?makeRoute(P(fromId).node,destId,null,mode):null}
+/* ===================== EMERGENCY ===================== */
+const emgOn=()=>CUR&&CUR.emg&&Object.values(CUR.emg).some(Boolean);
+function emergency(){state='emg';sheet.classList.remove('ed');setChrome(false);const E=CUR.emg||{},ap=MAP.places.filter(p=>/assembly/i.test(p.n)&&N(p.node));
+ const row=(lbl,ic,v)=>v?`<div class="cal"><span class="dot" style="background:#c5221f">${ic}</span><div><b>${lbl}</b><div class="big" style="font-size:20px">${esc(v)}</div></div><a class="primary" style="display:flex;align-items:center;border-radius:24px;min-height:44px;padding:0 16px;text-decoration:none" href="tel:${esc(v.replace(/[^0-9+]/g,''))}">📞 Call</a></div>`:'';
+ sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0;color:#c5221f">🆘 Emergency · ${esc(CUR.code)}</h2><button class="iconbtn" id="emX" aria-label="Close">✕</button></div>
+ ${row('Security control room','🛡️',E.sec)}${row('Fire','🚒',E.fire)}${row('Ambulance / OHC','🚑',E.amb)}${row('Safety officer','🦺',E.safe)}
+ <p class="muted">If Call does not open, dial the number shown.</p>
+ ${ap.length?`<button class="go" id="emAp" style="width:100%;margin-top:6px">🏃 Route to nearest assembly point</button>`:''}
+ <div class="note" style="margin-top:10px"><b>In an emergency</b><br>• Stop the vehicle at the side, engine off, keep the road clear<br>• Move to the nearest assembly point, walk — do not run<br>• Follow the security and safety staff's instructions</div>`;
+ $('#emX').onclick=home;
+ const ab=$('#emAp');if(ab)ab.onclick=()=>{let best=null;ap.forEach(p=>{const r=routeFrom(p.id,'walk');if(r&&(!best||r.total<best.r.total))best={p,r}});if(!best){toast('No route to an assembly point');return}CFG.mode='walk';preview(best.p.id)};
+ requestAnimationFrame(layoutFloat)}
+
+/* ===================== GATE WELCOME ===================== */
+let WEL=null;const welDone=new Set();
+const gatePlaces=()=>MAP.places.filter(p=>/gate/i.test(p.n)&&!p.hide);
+function hist(){try{return JSON.parse(localStorage.getItem('prn_hist')||'{}')}catch(e){return{}}}
+function addHist(id){const h=hist(),l=(h[CUR.id]||[]).filter(x=>x!==id);l.unshift(id);h[CUR.id]=l.slice(0,5);try{localStorage.setItem('prn_hist',JSON.stringify(h))}catch(e){}}
+function welcome(gate){if(welDone.has(CUR.id)||nav.run||emgFor())return;welDone.add(CUR.id);WEL={plant:CUR.id,gate};speak(T().welcome(CUR.name||CUR.code),{p:2});if(state==='home')home()}
+function welcomeCard(){if(!WEL||WEL.plant!==CUR.id)return'';const last=(hist()[CUR.id]||[]).map(P).find(p=>p&&!p.hide&&p.id!==fromId),first=P(MAP.first);
+ return`<div class="note ok" style="margin:2px 0 10px"><div class="row between"><b style="font-size:16px">👋 Welcome to ${esc(CUR.name||CUR.code)}</b><button class="iconbtn" id="welX" aria-label="Close" style="width:36px;min-height:36px">✕</button></div>
+ <div class="muted" style="margin:4px 0 8px">Speed limit 20 km/h · helmet and safety vest compulsory${WEL.gate?' · you are at '+esc(WEL.gate.n):''}</div>
+ <div class="row">${last?`<button class="go" data-wgo="${esc(last.id)}">↻ Go to ${esc(last.n)} again</button>`:''}${first&&first!==last?`<button class="primary" data-wgo="${esc(first.id)}">🚛 Trucks: first stop ${esc(first.n)}</button>`:''}</div></div>`}
+function bindWelcome(){const x=$('#welX');if(x)x.onclick=()=>{WEL=null;home()};sheet.querySelectorAll('[data-wgo]').forEach(b=>b.onclick=()=>{const id=b.dataset.wgo;WEL=null;if(P(id)&&/truck/i.test(b.textContent)){CFG.mode='drive';CFG.veh='truck'}preview(id)})}
+function checkGate(m){if(nav.run||welDone.has(CUR.id))return;for(const g of gatePlaces()){const r=g.r,dx=Math.max(r[0]-m[0],0,m[0]-r[0]-r[2]),dy=Math.max(r[1]-m[1],0,m[1]-r[1]-r[3]);if(Math.hypot(dx,dy)*MPU()<40){welcome(g);return}}}
+/* ===================== USAGE EVENTS (anonymous) ===================== */
+function logEv(ev,x){if(!LIVE.url||isAdmin())return;const body=Object.assign({a:'ev',ev,plant:CUR.id,mode:CFG.mode,veh:CFG.mode==='walk'?'walk':CFG.veh,lang:CFG.lang},x||{});
+ let q=[];try{q=JSON.parse(localStorage.getItem('prn_evq')||'[]')}catch(e){}q.push(body);q=q.slice(-50);
+ const send=async()=>{const left=[];for(const b of q){try{const r=await fetch(LIVE.url,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)});if(!r.ok)left.push(b)}catch(e){left.push(b)}}try{localStorage.setItem('prn_evq',JSON.stringify(left))}catch(e){}};
+ try{localStorage.setItem('prn_evq',JSON.stringify(q))}catch(e){}send()}
+/* ===================== VISITOR FEEDBACK ===================== */
+const FBC=['Pothole / damaged road','Spillage on road','Road blocked','Poor lighting','Missing or wrong sign','Unsafe driving','Other'];
+let FB={cat:FBC[0],pt:null,src:''};
+function fbForm(reset){if(reset)FB={cat:FBC[0],pt:GPS&&GPS.m?GPS.m.slice():null,src:GPS&&GPS.m?'gps':''};state='fb';sheet.classList.remove('ed');setChrome(false);
+ sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">📝 Report a problem · ${esc(CUR.code)}</h2><button class="iconbtn" id="fbX" aria-label="Close">✕</button></div>
+ <div class="lbl">What is the problem?</div><div class="row">${FBC.map(c=>`<button class="${FB.cat===c?'primary':'ghost'}" data-c="${esc(c)}" style="min-height:40px">${esc(c)}</button>`).join('')}</div>
+ <div class="lbl">Where?</div><div class="row"><span class="muted" style="flex:1">${FB.pt?(FB.src==='gps'?'📍 Your GPS location':'📍 Point marked on the map'):'Not marked yet'}</span><button class="ghost" id="fbPick">🗺️ Mark on map</button></div>
+ <div class="lbl">Details (optional)</div><textarea id="fbN" rows="2" maxlength="300" placeholder="e.g. Coal spilled near the weighbridge exit">${esc(FB.note||'')}</textarea>
+ <div class="g2"><div><div class="lbl">Your name (optional)</div><input id="fbW" maxlength="40" value="${esc(FB.name||'')}"></div><div><div class="lbl">Phone (optional)</div><input id="fbP" inputmode="tel" maxlength="20" value="${esc(FB.phone||'')}"></div></div>
+ <button class="go" id="fbGo" style="width:100%;margin-top:12px">Send to plant admin</button>`;
+ const keep=()=>{FB.note=$('#fbN').value;FB.name=$('#fbW').value;FB.phone=$('#fbP').value};
+ $('#fbX').onclick=home;sheet.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{keep();FB.cat=b.dataset.c;fbForm()});
+ $('#fbPick').onclick=()=>{keep();state='fbpick';sheet.innerHTML=`<div class="row between"><h2 style="margin:4px 0">Tap where the problem is</h2><button class="ghost" id="fbBack">Back</button></div><p class="muted">Zoom in with two fingers for accuracy.</p>`;$('#fbBack').onclick=()=>fbForm();requestAnimationFrame(()=>{layoutFloat();fitAll()})};
+ $('#fbGo').onclick=async()=>{keep();if(!FB.pt){toast('Please mark where the problem is');return}$('#fbGo').disabled=true;
+  try{const r=await livePost({a:'fb',plant:CUR.id,cat:FB.cat,note:FB.note,pt:FB.pt.map(v=>Math.round(v)),name:FB.name,phone:FB.phone});if(!r.ok)throw 0;toast('✔ Sent — thank you. The plant team will check it.');home()}
+  catch(e){toast('Could not send — check internet and try again');$('#fbGo').disabled=false}};
+ requestAnimationFrame(layoutFloat)}
+/* ===================== ADMIN REPORT ===================== */
+async function loadReport(days){const box=$('#repBox');if(!box)return;if(!ADMINPIN){const v=($('#lvPin')||{}).value||'';if(!v){toast('Enter the admin PIN (section 2) first');return}ADMINPIN=v}
+ box.innerHTML='<p class="muted">Loading…</p>';try{const r=await livePost({a:'report',pin:ADMINPIN,days});if(!r.ok){box.innerHTML='';toast(r.err||'Not allowed');if(/PIN/.test(r.err||''))ADMINPIN=null;return}renderReport(box,r,days)}catch(e){box.innerHTML='<p class="muted">Live service not reachable.</p>'}}
+function bars(obj,col,label){const e=Object.entries(obj||{}).sort((a,b)=>b[1]-a[1]).slice(0,12),mx=Math.max(1,...e.map(x=>x[1]));if(!e.length)return'<p class="muted">No data yet.</p>';
+ return e.map(([k,v])=>`<div style="display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3em;gap:8px;align-items:center;margin:4px 0;font-size:14px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(label?label(k):k)}</span><span style="height:14px;border-radius:7px;background:${col};width:${Math.max(3,v/mx*100)}%"></span><b>${v}</b></div>`).join('')}
+function renderReport(box,r,days){const pn=id=>((DB.plants.find(p=>p.id===id)||{}).code||id),vn={truck:'🚛 Truck',car:'🚗 Car',bike:'🏍️ 2-wheeler',walk:'🚶 Walk'};
+ box.innerHTML=`<div class="g2" style="margin:10px 0">${[['Routes started',r.starts],['Arrived',r.arrivals+(r.starts?` (${Math.round(r.arrivals/r.starts*100)}%)`:'')],['Induction completed',(r.ind||{}).done||0],['Induction skipped',(r.ind||{}).skipped||0],['Using GPS',r.gps+(r.starts?` (${Math.round(r.gps/r.starts*100)}%)`:'')],['Open problem reports',r.fb.filter(f=>f.status==='Open').length]].map(([k,v])=>`<div class="ctx" style="margin:0"><div class="muted">${k}</div><div class="big">${v}</div></div>`).join('')}</div>
+ <div class="lbl">Routes per day (last ${days} days)</div>${bars(r.byDay,'#1a73e8')}
+ <div class="lbl">Top destinations</div>${bars(r.byDest,'#188038')}
+ <div class="lbl">By plant</div>${bars(r.byPlant,'#f9a825',pn)}
+ <div class="lbl">By vehicle</div>${bars(r.byVeh,'#6a1b9a',k=>vn[k]||k)}
+ <div class="lbl">By voice language</div>${bars(r.byLang,'#00897b',k=>LNAME[k]||k)}
+ <h3>Problem reports</h3>${r.fb.length?r.fb.map(f=>`<div class="cal"><span class="dot" style="background:${f.status==='Open'?'#c5221f':'#9e9e9e'}">📝</span><div><b>${esc(f.cat)}</b> · ${esc(pn(f.plant))}<div>${esc(f.note)}</div><div class="muted">${fmtT(f.time)}${f.name?' · '+esc(f.name):''}${f.phone?' · '+esc(f.phone):''} · ${esc(f.status)}</div></div>${f.pt&&f.plant===CUR.id?`<button class="ghost" data-fsee="${esc(f.id)}">Show</button>`:''}${f.status==='Open'?`<button class="primary" data-fdone="${esc(f.id)}">Done</button>`:''}</div>`).join(''):'<p class="muted">No reports.</p>'}
+ <p class="muted">Full details are in the Usage and Feedback sheets of your Google Sheet.</p>`;
+ box.querySelectorAll('[data-fdone]').forEach(b=>b.onclick=async()=>{const x=await livePost({a:'fbclose',pin:ADMINPIN,id:b.dataset.fdone}).catch(()=>({}));toast(x.ok?'Marked done':'Not saved');loadReport(days)});
+ box.querySelectorAll('[data-fsee]').forEach(b=>b.onclick=()=>{const f=r.fb.find(x=>x.id===b.dataset.fsee);$('#panel').classList.add('hidden');home();setTimeout(()=>{fit(f.pt[0]-60,f.pt[1]-60,f.pt[0]+60,f.pt[1]+60);toast('Problem: '+f.cat)},300)})}
+/* ===================== INSTALL AS APP ===================== */
+let INST=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e});
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function installBtn(){if(standalone())return'';if(INST)return`<button class="primary" id="vmInst" style="width:100%;margin-bottom:8px">📲 Install app on this phone</button>`;
+ if(/iphone|ipad/i.test(navigator.userAgent))return`<p class="muted">📲 To install: tap Share, then “Add to Home Screen”.</p>`;return''}
+function bindInstall(){const b=$('#vmInst');if(b)b.onclick=async()=>{try{INST.prompt();const c=await INST.userChoice;if(c&&c.outcome==='accepted')toast('Installed — open it from your home screen');INST=null;visitorMenu()}catch(e){}}}
+if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+
+/* ===================== SAFETY INDUCTION (per plant, admin on/off) ===================== */
+const IND_SAMPLE=[
+ {i:'🦺',t:'Safety rules (PPE)',b:'• Wear a safety helmet, high-visibility vest and safety shoes at all times inside the plant.\n• Stay on marked roads and walkways. Do not enter restricted or barricaded areas.\n• No smoking, no open flame, no alcohol or drugs anywhere in the plant.\n• Do not touch machines, conveyors, valves or electrical panels.\n• Keep away from moving equipment: loaders, cranes, conveyors and wagons.\n• Report any injury, near-miss or unsafe condition to security or the safety officer immediately.'},
+ {i:'🚛',t:'Plant traffic rules',b:'• Speed limit 20 km/h on plant roads, 10 km/h near buildings, gates and weighbridges.\n• Wear the seat belt. Do not use the mobile phone while driving.\n• Follow one-way roads, stop signs and the instructions of security and traffic staff.\n• Give way to pedestrians and to loaders and other plant vehicles.\n• Reverse only with a banksman / helper guiding you.\n• Park only in the marked parking areas; never block roads, hydrants or emergency exits.\n• No passengers in the cargo area. Cover loose loads with a tarpaulin.\n• Switch on headlights at night and in dust or rain.'},
+ {i:'🚨',t:'In an emergency',b:'• On hearing the siren, stop the vehicle at the side of the road, switch off the engine and keep the road clear.\n• Walk (do not run) to the nearest assembly point shown in this app.\n• Use the 🆘 Emergency button in the menu to call security, fire or ambulance.\n• Follow the instructions of the security and safety team.'},
+ {i:'📜',t:'Company policies',b:'Sample text — replace with your approved policies in Admin → 🦺 Induction.\n\n• Integrated Management System policy (Quality, Environment, Occupational Health & Safety, Energy).\n• Zero tolerance for alcohol, drugs and unsafe behaviour.\n• Respect for the environment: no littering, no spillage, no idling engines.\n• Visitors must be escorted in production areas.'}];
+function indCfg(){const c=CUR&&CUR.ind;return c?c:{on:false}}
+function indDefault(){return{on:true,mode:'optional',freq:'daily',video:'',ask:'optional',veh:true,sections:JSON.parse(JSON.stringify(IND_SAMPLE))}}
+function indKey(){const c=indCfg();return c.freq==='always'?null:CUR.id+(c.freq==='daily'?':'+new Date().toDateString():'')}
+function indDone(){const k=indKey();if(!k)return false;try{return!!JSON.parse(localStorage.getItem('prn_ind')||'{}')[k]}catch(e){return false}}
+function indMark(){const k=indKey();if(!k)return;try{const o=JSON.parse(localStorage.getItem('prn_ind')||'{}');o[k]=Date.now();localStorage.setItem('prn_ind',JSON.stringify(o))}catch(e){}}
+let INDSEEN=false;
+function maybeInd(){const c=indCfg();if(!c.on||isAdmin()||nav.run||indDone()||emgFor())return;if(c.freq==='always'&&INDSEEN)return;openInd(true)}
+function vidEmbed(u){u=(u||'').trim();if(!u)return'';let m;
+ if((m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([\w-]{6,})/)))return`<iframe src="https://www.youtube-nocookie.com/embed/${m[1]}?rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Safety induction video"></iframe>`;
+ if((m=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]{10,})/)))return`<iframe src="https://drive.google.com/file/d/${m[1]}/preview" allow="autoplay; fullscreen" allowfullscreen title="Safety induction video"></iframe>`;
+ if(/^(https?:\/\/|\.?\/|[\w-]+\.(mp4|webm))/i.test(u))return`<video id="indV" src="${esc(u)}" controls playsinline preload="metadata"></video>`;return''}
+let IST=null;
+function openInd(auto,preview){const c=indCfg();if(!c.on&&!isAdmin()){toast('Safety induction is not switched on for this plant');return}
+ const steps=[];if(vidEmbed(c.video))steps.push({k:'v',i:'🎬',t:'Safety induction video'});(c.sections||[]).forEach((x,i)=>steps.push({k:'s',i:x.i||'📄',t:x.t,b:x.b}));steps.push({k:'a',i:'✅',t:'Acknowledgement'});
+ IST={auto,preview:!!preview,steps,n:0,watched:!vidEmbed(c.video)||!/^<video/.test(vidEmbed(c.video)),name:'',veh:'',ok:false};INDSEEN=true;indRender()}
+function indRender(){const c=indCfg(),S=IST,st=S.steps[S.n],req=c.mode==='required'&&S.auto&&!S.preview,el=$('#ind');el.classList.remove('hidden');
+ const pct=Math.round((S.n+1)/S.steps.length*100),last=S.n===S.steps.length-1;
+ let body='';
+ if(st.k==='v')body=`<div class="vid">${vidEmbed(c.video)}</div><p class="muted">${/^<video/.test(vidEmbed(c.video))?(req?'Watch the full video to continue.':'Watch the video, then tap Next.'):'Watch the video, then tap Next.'}</p>`;
+ if(st.k==='s')body=`<div class="body">${esc(st.b)}</div>`;
+ if(st.k==='a')body=`<div class="body">I have ${vidEmbed(c.video)?'watched the safety induction video and ':''}read the safety rules, traffic rules and company policies of <b>${esc(CUR.name||CUR.code)}</b>, and I will follow them.</div>
+  ${c.ask!=='off'?`<div class="lbl">Your name ${c.ask==='required'?'(required)':'(optional)'}</div><input id="inN" maxlength="40" value="${esc(S.name)}">`:''}
+  ${c.veh?`<div class="lbl">Vehicle number (optional)</div><input id="inV" maxlength="15" value="${esc(S.veh)}" placeholder="e.g. AP 31 TA 1234" style="text-transform:uppercase">`:''}
+  <label class="chk" style="margin-top:10px"><input type="checkbox" id="inOk" ${S.ok?'checked':''}> <b>I understand and agree</b></label>`;
+ el.innerHTML=`<div class="ih"><div class="row between"><b style="font-size:17px">🦺 Safety induction · ${esc(CUR.code)}</b>${req?'':`<button class="ghost" id="inSkip">${S.auto?'Skip':'Close'}</button>`}</div>
+  <div class="muted">Step ${S.n+1} of ${S.steps.length}</div><div class="prog"><i style="width:${pct}%"></i></div></div>
+  <h2 style="margin-top:14px">${esc(st.i)} ${esc(st.t)}</h2>${body}
+  <div class="foot">${S.n?`<button class="ghost" id="inBack">← Back</button>`:''}<button class="go" id="inNext" style="flex:1">${last?'✔ Finish':'Next →'}</button></div>`;
+ el.scrollTop=0;const v=$('#indV');if(v){v.addEventListener('ended',()=>{S.watched=true;toast('Video complete — tap Next')});v.addEventListener('timeupdate',()=>{if(v.duration&&v.currentTime/v.duration>.95)S.watched=true})}
+ const keep=()=>{const n=$('#inN'),w=$('#inV'),o=$('#inOk');if(n)S.name=n.value.trim();if(w)S.veh=w.value.trim().toUpperCase();if(o)S.ok=o.checked};
+ const sk=$('#inSkip');if(sk)sk.onclick=()=>{keep();if(S.auto&&!S.preview){indLog(true);indMark()}closeInd()};
+ const bk=$('#inBack');if(bk)bk.onclick=()=>{keep();S.n--;indRender()};
+ $('#inNext').onclick=()=>{keep();if(st.k==='v'&&req&&!S.watched){toast('Please watch the full video to continue');return}
+  if(!last){S.n++;indRender();return}
+  if(!S.ok){toast('Please tick “I understand and agree”');return}if(c.ask==='required'&&!S.name){toast('Please enter your name');return}
+  if(!S.preview){indLog(false);indMark()}toast('✔ Thank you. Drive safe!');closeInd()}}
+function closeInd(){$('#ind').classList.add('hidden');$('#ind').innerHTML='';IST=null}
+function indLog(skipped){if(!LIVE.url||isAdmin())return;const b={a:'ind',plant:CUR.id,skipped,name:skipped?'':(IST&&IST.name)||'',veh:skipped?'':(IST&&IST.veh)||'',lang:CFG.lang};
+ fetch(LIVE.url,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).catch(()=>{})}
+function renderIndAdmin(B){if(!CUR.ind)CUR.ind=Object.assign(indDefault(),{on:false});const c=CUR.ind;
+ B.innerHTML=`<div class="note">Shown to visitors and drivers when they open the app at <b>${esc(CUR.code)}</b>. Every plant has its own settings. Completions and skips are logged in the <b>Induction</b> sheet (live service).</div>
+ <label class="chk"><input type="checkbox" id="iOn" ${c.on?'checked':''}> <b>Safety induction is ON for ${esc(CUR.code)}</b></label>
+ <div class="lbl">Visitors</div><div class="seg" id="iMode">${[['optional','Can skip'],['required','Must complete']].map(([k,t])=>`<button data-v="${k}" class="${c.mode===k?'on':''}">${t}</button>`).join('')}</div>
+ <div class="lbl">Show it</div><div class="seg" id="iFreq">${[['once','First visit only'],['daily','Once a day'],['always','Every time the app opens']].map(([k,t])=>`<button data-v="${k}" class="${c.freq===k?'on':''}">${t}</button>`).join('')}</div>
+ <div class="lbl">Induction video link — YouTube, Google Drive (shared “Anyone with the link”) or an .mp4 file uploaded next to index.html</div>
+ <input id="iVid" value="${esc(c.video)}" placeholder="https://youtu.be/…  or  induction.mp4">
+ <p class="muted">“Must complete” can check that the whole video was watched only for an .mp4 file. Leave empty for no video.</p>
+ <div class="lbl">Ask for</div><div class="row"><div class="seg" id="iAsk">${[['off','No name'],['optional','Name optional'],['required','Name required']].map(([k,t])=>`<button data-v="${k}" class="${c.ask===k?'on':''}">${t}</button>`).join('')}</div><label class="chk"><input type="checkbox" id="iVeh" ${c.veh?'checked':''}> Vehicle number</label></div>
+ <h3>Pages (safety rules, traffic rules, policies…)</h3>
+ ${(c.sections||[]).map((x,i)=>`<div class="ctx"><div class="row"><input data-f="i" data-n="${i}" value="${esc(x.i)}" maxlength="4" style="width:56px;flex:none;text-align:center"><input data-f="t" data-n="${i}" value="${esc(x.t)}" placeholder="Title" style="flex:1"></div>
+  <textarea data-f="b" data-n="${i}" rows="6" style="margin-top:6px">${esc(x.b)}</textarea>
+  <div class="row" style="margin-top:6px"><button class="ghost" data-up="${i}" ${i?'':'disabled style="opacity:.4"'}>↑</button><button class="ghost" data-dn="${i}" ${i<c.sections.length-1?'':'disabled style="opacity:.4"'}>↓</button><button class="danger" data-del="${i}">Delete page</button></div></div>`).join('')}
+ <div class="row"><button class="ghost" id="iAdd">＋ Add page</button><button class="ghost" id="iSample">Restore sample pages</button></div>
+ <div class="row" style="margin-top:12px"><button class="go" id="iSave">✔ Save</button><button class="primary" id="iPrev">👁 Preview</button>${LIVE.url?`<button class="primary" id="iPub">☁ Save & publish</button>`:''}</div>
+ <p class="muted">Tip: write one rule per line, starting with “•”. Changes reach visitors after ☁ Publish (or a new visitor copy).</p>`;
+ const seg=(id,key)=>B.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{c[key]=b.dataset.v;renderIndAdmin(B)});seg('iMode','mode');seg('iFreq','freq');seg('iAsk','ask');
+ const read=()=>{c.on=$('#iOn').checked;c.veh=$('#iVeh').checked;c.video=$('#iVid').value.trim();B.querySelectorAll('[data-f]').forEach(f=>{c.sections[+f.dataset.n][f.dataset.f]=f.value})};
+ $('#iOn').onchange=()=>{read()};B.querySelectorAll('[data-f]').forEach(f=>f.oninput=read);$('#iVid').oninput=read;$('#iVeh').onchange=read;
+ B.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{read();const i=+b.dataset.up;[c.sections[i-1],c.sections[i]]=[c.sections[i],c.sections[i-1]];renderIndAdmin(B)});
+ B.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{read();const i=+b.dataset.dn;[c.sections[i+1],c.sections[i]]=[c.sections[i],c.sections[i+1]];renderIndAdmin(B)});
+ B.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again';return}read();c.sections.splice(+b.dataset.del,1);renderIndAdmin(B)});
+ $('#iAdd').onclick=()=>{read();c.sections.push({i:'📄',t:'New page',b:'• '});renderIndAdmin(B)};
+ $('#iSample').onclick=e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again — replaces the pages';return}read();c.sections=JSON.parse(JSON.stringify(IND_SAMPLE));renderIndAdmin(B)};
+ if(c.video&&!vidEmbed(c.video))toast('That video link is not recognised');
+ $('#iSave').onclick=()=>{read();saveDB();toast('Induction saved on this phone'+(LIVE.url?' — ☁ Publish to send to everyone':''))};
+ $('#iPrev').onclick=()=>{read();saveDB();const on=c.on;c.on=true;openInd(true,true);c.on=on};
+ const ip=$('#iPub');if(ip)ip.onclick=()=>{read();saveDB();publishMap()}}
+
+/* ===================== ON THE WAY: places passed, junctions, railway & pedestrian crossings ===================== */
+function routePois(r,mode,fromNode){const out=[],M=MPU(),L=r.total,ann=MAP.ann||'all';
+ const near=(d,m)=>out.some(o=>Math.abs(o.d-d)*M<m)||r.warn.some(w=>Math.abs(w.d-d)*M<m);
+ // railway crossings (road crosses a railway line)
+ liveEdges().filter(e=>e.t==='rail').forEach(e=>r.segs.forEach(sg=>{const x=segX(sg.a,sg.b,N(e.a),N(e.b));if(x){const d=sg.s+dist(sg.a,x);if(!near(d,30))out.push({k:'railx',d,ic:'🚆',n:'Railway crossing'})}}));
+ // pedestrian crossings (a walkway meets or crosses the route) — for vehicles only
+ if(mode==='drive'){const W=liveEdges().filter(e=>e.t==='walk');
+  W.forEach(e=>r.segs.forEach(sg=>{let x=segX(sg.a,sg.b,N(e.a),N(e.b));if(!x){for(const k of[e.a,e.b]){const q=projSeg(N(k),sg.a,sg.b);if(q.d<2&&q.t>0.02&&q.t<0.98){x=q.p;break}}}
+   if(x){const d=sg.s+dist(sg.a,x);if(d*M>15&&(L-d)*M>15&&!near(d,25))out.push({k:'pedx',d,ic:'🚶',n:'Pedestrian crossing'})}}))}
+ // straight through a junction (3 or more roads meet, no turn instruction there)
+ if(r.nodes){const AD=adjacency('walk'),off=r.segs.length-(r.nodes.length-1);
+  r.nodes.forEach((k,i)=>{if(i===0||i===r.nodes.length-1)return;const deg=(AD[k]||[]).length;const sg=r.segs[i+off-1];if(!sg||deg<3)return;
+   const d=sg.s+sg.len;if(r.steps.some(st=>Math.abs(st.d-d)*M<20)||d*M<25||(L-d)*M<25||near(d,25))return;out.push({k:'cross',d,ic:'✚',n:'Junction — straight on'})})}
+ // places passed on the way
+ if(ann!=='off')MAP.places.forEach(p=>{if(p.hide||p.restrict||p.id===r.dest.id||(ann==='important'&&!p.lm))return;
+  const c=[p.r[0]+p.r[2]/2,p.r[1]+p.r[3]/2],q=snap(r,c),half=Math.min(p.r[2],p.r[3])/2;if((q.off-half)*M>30)return;
+  if(q.d*M<30||(L-q.d)*M<30)return;const sg=r.segs.find(s=>q.d>=s.s&&q.d<=s.s+s.len)||r.segs[0];
+  const side=Math.cos(sg.h)*(c[1]-sg.a[1])-Math.sin(sg.h)*(c[0]-sg.a[0])>=0?'R':'L';out.push({k:'pass',d:q.d,ic:p.i||'📍',n:p.n,side,lm:!!p.lm})});
+ out.sort((a,b)=>a.d-b.d);
+ // keep landmark announcements at least 60 m apart (⭐ landmarks win)
+ const keep=[];out.forEach(o=>{if(o.k!=='pass'){keep.push(o);return}const prev=keep.filter(x=>x.k==='pass').pop();if(prev&&(o.d-prev.d)*M<60){if(o.lm&&!prev.lm){keep.splice(keep.indexOf(prev),1);keep.push(o)}return}keep.push(o)});
+ return keep}
+function poiText(o){const L=T();if(o.k==='pass')return L.pass(o.n,L[o.side]);return L[o.k]}
+function showPoi(o){const el=$('#poi');el.textContent=`${o.ic} ${o.k==='pass'?o.n+' · '+(o.side==='R'?'right':'left'):o.n}`;el.classList.remove('hidden');
+ const b=$('#banner'),t=$('#then'),w=$('#warn');let top=b.offsetHeight+16+TOPX();if(!t.classList.contains('hidden'))top+=36;if(!w.classList.contains('hidden'))top+=w.offsetHeight+6;el.style.top=top+'px';
+ clearTimeout(showPoi.t);showPoi.t=setTimeout(()=>el.classList.add('hidden'),4500)}
+function poiTick(r,idx){if(!r.poi||CFG.ann===false)return;const M=MPU(),nextTurnM=(r.steps[idx]&&r.steps[idx].type!=='arrive')?(r.steps[idx].d-nav.dist)*M:1e9;
+ r.poi.forEach((o,i)=>{const key='p'+i;if(nav.said.has(key))return;const ahead=(o.d-nav.dist)*M;
+  const win=o.k==='pass'?(ahead<=25&&ahead>-15):(ahead<=60&&ahead>8);if(!win){if(ahead<-15)nav.said.add(key);return}
+  nav.said.add(key);showPoi(o);
+  if(o.k==='pass'&&nextTurnM<45)return; // a turn is coming — keep the voice for the turn
+  const rr=nav.route;speak(poiText(o),{p:o.k==='railx'?3:o.k==='pass'?1:2,ok:()=>nav.run&&nav.route===rr&&(o.d-nav.dist)*MPU()>(o.k==='pass'?-20:0)})})}
+
+/* ===================== EMERGENCY DECLARATION ===================== */
+const ETYPES={fire:['🔥','Fire',['Raise the alarm — shout “Fire!” and inform security.','Do not try to fight a big fire. Use an extinguisher only if trained and the fire is small.','Stop your vehicle at the side of the road, engine off, keys left inside.','Walk to the assembly point, upwind and away from smoke.']],
+ gas:['☣️','Gas / chemical leak',['Cover your nose and mouth with a wet cloth.','Move upwind and away from the leak.','Do not start engines or use switches near the leak.','Walk to the assembly point.']],
+ explosion:['💥','Explosion risk',['Move away from silos, tanks, mills and dust areas.','No flames, switches or engines near the area.','Walk quickly to the assembly point.']],
+ collapse:['🏚️','Structure collapse',['Move away from buildings, conveyors and structures.','Do not go back for belongings.','Walk to the open assembly point.']],
+ evac:['🚨','Evacuation',['Stop work immediately.','Stop your vehicle at the side of the road, engine off.','Walk to the assembly point and report to the security team.']],
+ drill:['🔔','Mock drill',['This is a MOCK DRILL. Act exactly as in a real emergency.','Stop your vehicle at the side of the road, engine off.','Walk to the assembly point and report to the security team.']]};
+const TOPX=()=>document.body.classList.contains('emgon')?40:0;
+let EAUD=null,ELOOP=0,ELAST=null;try{ELAST=localStorage.getItem('prn_lastemg')}catch(e){}
+addEventListener('pointerdown',()=>{try{if(!EAUD)EAUD=new(window.AudioContext||window.webkitAudioContext)();if(EAUD.state==='suspended')EAUD.resume()}catch(e){}},{capture:true});
+function siren(sec){try{if(!EAUD)EAUD=new(window.AudioContext||window.webkitAudioContext)();const a=EAUD,o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type='sawtooth';
+ for(let i=0;i<sec;i++){o.frequency.setValueAtTime(650,t+i);o.frequency.linearRampToValueAtTime(1250,t+i+.5);o.frequency.linearRampToValueAtTime(650,t+i+1)}
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.1);g.gain.setValueAtTime(.25,t+sec-.2);g.gain.exponentialRampToValueAtTime(.0001,t+sec);o.connect(g).connect(a.destination);o.start(t);o.stop(t+sec)}catch(e){}
+ buzz([600,250,600,250,600])}
+function emgFor(){const e=LIVE.emg;if(!e||!e.active||!CUR)return null;return(e.plants==='all'||(e.plants||[]).includes(CUR.id))?e:null}
+function emgZone(){const e=emgFor();return e&&e.zone&&e.zone.plant===CUR.id?{c:e.zone.c,r:e.zone.m/MPU()}:null}
+const eAck=id=>{try{return(JSON.parse(localStorage.getItem('prn_eack')||'{}'))[id]||''}catch(e){return''}};
+function setAck(id,v){try{const o=JSON.parse(localStorage.getItem('prn_eack')||'{}');o[id]=v;localStorage.setItem('prn_eack',JSON.stringify(o))}catch(e){}}
+const devId=()=>{try{let d=localStorage.getItem('prn_dev');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('prn_dev',d)}return d}catch(e){return'x'}};
+const isCtl=()=>isAdmin()||!!DEPT;
+function safeAPs(e){const Z=emgZone();let aps=MAP.places.filter(p=>/assembly/i.test(p.n)&&N(p.node));if(e&&e.ap&&e.ap.length){const pick=aps.filter(p=>e.ap.includes(p.id));if(pick.length)aps=pick}
+ if(Z)aps=aps.filter(p=>dist([p.r[0]+p.r[2]/2,p.r[1]+p.r[3]/2],Z.c)>Z.r);return aps}
+function bestAP(e){let best=null;safeAPs(e).forEach(p=>{const r=routeFrom(p.id,'walk');if(r&&(!best||r.total<best.r.total))best={p,r}});return best}
+function checkEmg(){const e=emgFor();
+ if(e){if(ELAST!==e.id){ELAST=e.id;try{localStorage.setItem('prn_lastemg',e.id)}catch(x){}BLKkey='';if(nav.run)checkRouteBlocked();else if(state==='home')home();else buildWorld()}
+  document.body.classList.add('emgon');if(!isCtl()&&!eAck(e.id)){if($('#emgA').classList.contains('hidden')||$('#emgA').classList.contains('clear'))showEmg()}else emgBar(e);return}
+ document.body.classList.remove('emgon');$('#emgBar').classList.add('hidden');clearInterval(ELOOP);
+ if(ELAST){const was=ELAST;ELAST=null;try{localStorage.removeItem('prn_lastemg')}catch(x){}BLKkey='';if(state==='home')home();else if(state!=='edit')buildWorld();if(!isCtl()&&LIVE.emg&&LIVE.emg.id===was)allClear(LIVE.emg)}}
+function emgBar(e){const b=$('#emgBar'),t=ETYPES[e.type]||ETYPES.evac,a=bestAP(e);b.classList.remove('hidden');
+ b.textContent=`${t[0]} ${e.type==='drill'?'MOCK DRILL':'EMERGENCY'} — ${a?'go to '+a.p.n:'follow security instructions'} · tap`;b.onclick=()=>isCtl()?emgControl():showEmg(true)}
+function showEmg(reopen){const e=emgFor();if(!e)return;const t=ETYPES[e.type]||ETYPES.evac,a=bestAP(e),el=$('#emgA'),ack=eAck(e.id),drill=e.type==='drill';
+ el.className=drill?'drill':'';el.classList.remove('hidden');const sec=(CUR.emg||{}).sec;
+ el.innerHTML=`<div class="eh"><div style="font-size:44px">${t[0]}</div><b>${drill?'MOCK DRILL':'EMERGENCY'}</b><div style="font-size:18px;font-weight:700">${esc(t[1])} · ${esc(CUR.code)}</div><div style="opacity:.9;font-size:13px">Declared ${fmtT(e.at)} by ${esc(e.by)}</div></div>
+ <div class="ebody">${e.msg?`<p style="font-size:18px;font-weight:700;margin:14px 0 6px">${esc(e.msg)}</p>`:''}
+ ${(e.upd||[]).slice(-3).reverse().map(u=>`<div class="note" style="margin:6px 0">🔔 ${fmtT(u.t)} — ${esc(u.m)}</div>`).join('')}
+ <h3>What to do</h3><ol>${t[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+ <div class="ap"><div class="muted">Where to go</div>${a?`<div class="big" style="font-size:22px">👥 ${esc(a.p.n)}</div><div class="muted">${fmtM(a.r.total*MPU())} on foot${emgZone()?' · route avoids the danger area':''}</div>
+  <button class="go" id="eGo" style="width:100%;margin-top:8px;font-size:17px;min-height:52px">🏃 Guide me to ${esc(a.p.n)}</button>`:`<div style="font-weight:700">Follow the security team's instructions and move away from the danger area.</div>`}</div>
+ ${sec?`<a class="primary" href="tel:${esc(sec.replace(/[^0-9+]/g,''))}" style="display:flex;justify-content:center;align-items:center;border-radius:24px;min-height:48px;text-decoration:none;margin-bottom:10px">📞 Call security · ${esc(sec)}</a>`:''}
+ <div class="lbl">Your name (for the roll call)</div><input id="eName" maxlength="40" value="${esc((IST&&IST.name)||localStorage.getItem('prn_name')||'')}">
+ <div class="row" style="margin-top:10px"><button class="${ack?'ghost':'danger'}" id="eMove" style="flex:1">${ack==='moving'?'✔ Moving (sent)':'🚶 I am moving to the assembly point'}</button></div>
+ <div class="row" style="margin-top:8px"><button class="go" id="eSafe" style="flex:1">✅ I am SAFE at the assembly point</button></div>
+ ${ack?`<button class="ghost" id="eMin" style="width:100%;margin-top:8px">Minimise</button>`:'<p class="muted" style="text-align:center">This message stays until you respond.</p>'}</div>`;
+ const name=()=>{const v=$('#eName').value.trim();try{localStorage.setItem('prn_name',v)}catch(x){}return v};
+ const send=(status,place)=>{if(LIVE.url)fetch(LIVE.url,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'safe',plant:CUR.id,status,name:name(),place,dev:devId()})}).catch(()=>{})};
+ $('#eMove').onclick=()=>{setAck(e.id,'moving');send('moving',a?a.p.n:'');stopELoop();showEmg(true);toast('Sent — keep walking to the assembly point')};
+ $('#eSafe').onclick=()=>{setAck(e.id,'safe');send('safe',a?a.p.n:'');stopELoop();el.classList.add('hidden');emgBar(e);toast('✔ Marked safe. Stay at the assembly point until the all clear.')};
+ const mn=$('#eMin');if(mn)mn.onclick=()=>{el.classList.add('hidden');emgBar(e)};
+ const go=$('#eGo');if(go)go.onclick=()=>{if(!eAck(e.id)){setAck(e.id,'moving');send('moving',a.p.n)}stopELoop();el.classList.add('hidden');emgBar(e);if(nav.run)stopNav();CFG.mode='walk';preview(a.p.id);if(nav.route){startNav(gpsOK())}};
+ if(!reopen&&!ack){stopELoop();const say=()=>{siren(5);setTimeout(()=>speak(T().emg(a?a.p.n:'the assembly point')+(CFG.lang==='en'&&e.msg?' '+e.msg:''),{p:3,force:true}),5200)};say();ELOOP=setInterval(say,30000)}}
+function stopELoop(){clearInterval(ELOOP);ELOOP=0}
+function allClear(e){stopELoop();const el=$('#emgA');el.className='clear';el.classList.remove('hidden');
+ el.innerHTML=`<div class="eh"><div style="font-size:44px">✅</div><b>ALL CLEAR</b><div style="font-size:16px">The ${e.type==='drill'?'mock drill':'emergency'} at ${esc(CUR.code)} is over.</div></div><div class="ebody"><p style="font-size:17px">You may return to your work. Follow the security team's instructions.</p><button class="go" id="eOk" style="width:100%">OK</button></div>`;
+ speak(T().allclear,{p:3,force:true});$('#eOk').onclick=()=>{el.classList.add('hidden');home()}}
+/* ---- control screen for admin / Safety & Security departments ---- */
+let ED={type:'fire',plants:'this',msg:'',zone:null,m:150,ap:[]};
+function ctlAuth(){return isAdmin()&&ADMINPIN?{pin:ADMINPIN}:DEPT?{dept:DEPT.name,pin:DEPT.pin,by:DEPT.by}:null}
+function emgControl(){if(!LIVE.url){toast('Connect the live service first');return}const au=ctlAuth();if(!au){toast('Log in as admin or department first');return isAdmin()?openPanel('live'):deptLogin()}
+ state='ectl';sheet.classList.remove('ed');setChrome(false);const e=LIVE.emg&&LIVE.emg.active?LIVE.emg:null;
+ if(e){sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0;color:#c5221f">🚨 ${e.type==='drill'?'Mock drill':'Emergency'} ACTIVE</h2><button class="iconbtn" id="ecX" aria-label="Close">✕</button></div>
+  <p><b>${esc((ETYPES[e.type]||ETYPES.evac)[1])}</b> · ${e.plants==='all'?'all plants':esc(e.plants.join(', '))} · since ${fmtT(e.at)} · by ${esc(e.by)}</p>${e.msg?`<p>${esc(e.msg)}</p>`:''}
+  <h3>Roll call</h3><div id="ecRoll" class="muted">Loading…</div><button class="ghost" id="ecRef">↻ Refresh</button>
+  <h3>Send an update to everyone</h3><input id="ecU" maxlength="160" placeholder="e.g. Fire under control. Stay at the assembly point."><button class="primary" id="ecUp" style="margin-top:6px">Send update</button>
+  <button class="go" id="ecEnd" style="width:100%;margin-top:16px;min-height:52px">✅ Declare ALL CLEAR</button>`;
+  $('#ecX').onclick=home;$('#ecRef').onclick=loadRoll;loadRoll();
+  $('#ecUp').onclick=async()=>{const m=$('#ecU').value.trim();if(!m)return;const r=await livePost(Object.assign({a:'emgupd',msg:m},ctlAuth())).catch(()=>({}));toast(r.ok?'Update sent':r.err||'Not sent');await liveSync(true);emgControl()};
+  $('#ecEnd').onclick=async ev=>{const b=ev.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to confirm ALL CLEAR';return}const r=await livePost(Object.assign({a:'emgend'},ctlAuth())).catch(()=>({}));toast(r.ok?'All clear sent to every phone':r.err||'Not sent');await liveSync(true);home()};
+  requestAnimationFrame(layoutFloat);return}
+ const aps=MAP.places.filter(p=>/assembly/i.test(p.n));
+ sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0;color:#c5221f">🚨 Declare emergency</h2><button class="iconbtn" id="ecX" aria-label="Close">✕</button></div>
+ <div class="lbl">Type</div><div class="row">${Object.entries(ETYPES).map(([k,v])=>`<button class="${ED.type===k?'danger':'ghost'}" data-t="${k}" style="min-height:40px">${v[0]} ${v[1]}</button>`).join('')}</div>
+ <div class="lbl">Where</div><div class="seg" id="ecP"><button data-p="this" class="${ED.plants==='this'?'on':''}">${esc(CUR.code)} only</button><button data-p="all" class="${ED.plants==='all'?'on':''}">All plants</button></div>
+ <div class="lbl">Message to everyone (shown and, in English, spoken)</div><input id="ecM" maxlength="160" value="${esc(ED.msg)}" placeholder="e.g. Fire at coal mill. Keep away from the north side.">
+ <div class="lbl">Danger area (routes avoid it; assembly points inside it are not used)</div>
+ <div class="row"><button class="ghost" id="ecZ">${ED.zone?'📍 Marked — change':'🗺️ Mark on map'}</button>${ED.zone?`<button class="ghost" id="ecZx">Clear</button>`:''}<div class="seg" id="ecR">${[50,100,150,250,400].map(m=>`<button data-m="${m}" class="${ED.m===m?'on':''}">${m} m</button>`).join('')}</div></div>
+ <div class="lbl">Assembly points to use</div>${aps.length?`<div class="row">${aps.map(p=>`<label class="chk" style="margin-right:10px"><input type="checkbox" data-ap="${esc(p.id)}" ${ED.ap.includes(p.id)?'checked':''}> ${esc(p.n)}</label>`).join('')}</div><p class="muted">None ticked = each person is sent to the nearest safe one.</p>`:'<p class="muted" style="color:#c5221f">No assembly points on this map yet — add buildings named “Assembly Point …” in the map editor.</p>'}
+ <button class="danger" id="ecGo" style="width:100%;margin-top:14px;min-height:56px;font-size:18px">🚨 DECLARE ${ED.type==='drill'?'MOCK DRILL':'EMERGENCY'}</button>
+ <p class="muted">Every phone with the app open gets a full-screen alert, siren and voice within about 20 seconds. Phones with the app closed are not alerted — keep using the plant siren and PA system.</p>`;
+ const keep=()=>{ED.msg=$('#ecM').value};$('#ecX').onclick=home;
+ sheet.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{keep();ED.type=b.dataset.t;emgControl()});
+ sheet.querySelectorAll('#ecP button').forEach(b=>b.onclick=()=>{keep();ED.plants=b.dataset.p;emgControl()});
+ sheet.querySelectorAll('#ecR button').forEach(b=>b.onclick=()=>{keep();ED.m=+b.dataset.m;emgControl()});
+ sheet.querySelectorAll('[data-ap]').forEach(c=>c.onchange=()=>{keep();const s=new Set(ED.ap);c.checked?s.add(c.dataset.ap):s.delete(c.dataset.ap);ED.ap=[...s]});
+ $('#ecZ').onclick=()=>{keep();state='ezpick';sheet.innerHTML=`<div class="row between"><h2 style="margin:4px 0">Tap the centre of the danger area</h2><button class="ghost" id="ezB">Back</button></div>`;$('#ezB').onclick=emgControl;requestAnimationFrame(()=>{layoutFloat();fitAll()})};
+ const zx=$('#ecZx');if(zx)zx.onclick=()=>{keep();ED.zone=null;emgControl()};
+ requestAnimationFrame(()=>{layoutFloat();buildWorld()});
+ $('#ecGo').onclick=async ev=>{keep();const b=ev.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to send to ALL phones';return}b.disabled=true;
+  const body=Object.assign({a:'emg',type:ED.type,plants:ED.plants==='all'?'all':[CUR.id],msg:ED.msg,ap:ED.ap,zone:ED.zone?{plant:CUR.id,c:ED.zone.map(v=>Math.round(v)),m:ED.m}:null},ctlAuth());
+  const r=await livePost(body).catch(()=>({}));if(!r.ok){toast(r.err||'Not sent — check internet');b.disabled=false;return}toast('🚨 Declared — alert going to every phone');await liveSync(true);emgControl()};
+ requestAnimationFrame(layoutFloat)}
+async function loadRoll(){const box=$('#ecRoll');if(!box)return;const r=await livePost(Object.assign({a:'emgroll'},ctlAuth())).catch(()=>null);if(!r||!r.ok){box.textContent='Roll call not available';return}
+ const safe=r.list.filter(x=>x.status==='Safe'),mov=r.list.filter(x=>x.status!=='Safe');
+ box.innerHTML=`<div class="g2"><div class="ctx" style="margin:0"><div class="muted">Safe</div><div class="big green">${safe.length}</div></div><div class="ctx" style="margin:0"><div class="muted">Moving</div><div class="big" style="color:#e37400">${mov.length}</div></div></div>
+  ${r.list.map(x=>`<div class="cal"><span class="dot" style="background:${x.status==='Safe'?'#188038':'#e37400'}">${x.status==='Safe'?'✅':'🚶'}</span><div><b>${esc(x.name||'(no name)')}</b><div class="muted">${esc(x.status)} · ${esc(x.place)} · ${esc(x.plant)} · ${fmtT(x.time)}</div></div></div>`).join('')}`}
 
 /* ===================== START ===================== */
 addEventListener('resize',resize);
-VW=innerWidth;VH=innerHeight;svg.setAttribute('viewBox',`0 0 ${VW} ${VH}`);setRoleUI();home();liveSync(true);
+VW=innerWidth;VH=innerHeight;svg.setAttribute('viewBox',`0 0 ${VW} ${VH}`);setRoleUI();{const g=P(fromId);if(fromManual&&g&&/gate/i.test(g.n))welcome(g)}home();liveSync(true);setTimeout(()=>maybeInd(),500);
 }
 </script>
 </body>
