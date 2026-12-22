@@ -594,7 +594,7 @@ function hero(){const g=gmaps();return`<div class="hero">${CUR.photo?`<img src="
 
 function home(){state='home';sel=null;nav.route=null;OPT={};sheet.classList.remove('ed');setChrome(false);buildWorld();
  const vis=MAP.places.filter(p=>!p.hide);if(fromId==='__gps'&&!(GPS&&GPS.m))fromId=null;if(fromId!=='__gps'&&!P(fromId))fromId=(P(MAP.start)||vis[0]||{}).id;if(gpsOK())ensureWatch();
- sheet.innerHTML=`<div class="handle"></div>${welcomeCard()}${hero()}`+(vis.length?`<h2 style="margin-top:10px">Where do you want to go?</h2>
+ sheet.innerHTML=`<div class="handle"></div>${emgCard()}${welcomeCard()}${hero()}`+(vis.length?`<h2 style="margin-top:10px">Where do you want to go?</h2>
  <div class="lbl">Travelling by</div>${modeBar()}
  <div class="lbl">You are at</div><select id="fromSel">${gpsOK()?`<option value="__gps" ${fromId==='__gps'?'selected':''}>📍 My current location (GPS)</option>`:''}${vis.map(p=>`<option value="${esc(p.id)}" ${p.id===fromId?'selected':''}>${esc(p.i)} ${esc(p.n)}</option>`).join('')}</select>${fromId==='__gps'?`<div class="muted" id="gpsTxt" style="margin-top:4px">${gpsText()}</div>`:''}
  ${emgOn()?`<button class="ghost" id="emgChip" style="width:100%;margin-top:10px;background:#fce8e6;color:#c5221f;font-weight:700">🆘 Emergency numbers & assembly point</button>`:''}
@@ -604,7 +604,7 @@ function home(){state='home';sel=null;nav.route=null;OPT={};sheet.classList.remo
  :`<h2 style="margin-top:10px">Map not set up yet</h2><p class="muted">${isAdmin()?'This plant has no roads or places yet. Upload a layout picture or satellite screenshot and draw the roads in the map editor.':''}</p>${isAdmin()?`<button class="primary" id="setupBtn">✏️ Set up ${esc(CUR.code)} map</button>`:`<p class="muted">The route map for this plant is coming soon. Please ask security at the gate for directions.</p>`}`);
  bindWelcome();const fs=$('#fromSel');if(fs)fs.onchange=e=>{fromId=e.target.value;fromManual=true;home()};const ec=$('#emgChip');if(ec)ec.onclick=emergency;const rc=$('#rxChip');if(rc)rc.onclick=restrList;
  const sb=$('#setupBtn');if(sb)sb.onclick=()=>openPanel('map');
- sheet.querySelectorAll('.dest').forEach(b=>b.onclick=()=>preview(b.dataset.id));sheet.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);home()});
+ sheet.querySelectorAll('.dest').forEach(b=>b.onclick=()=>preview(b.dataset.id));sheet.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);home()});{const g=$('#hEgo');if(g)g.onclick=()=>emgGuide(emgFor(),g.dataset.id);const d=$('#hEdet');if(d)d.onclick=()=>showEmg(true)}
  requestAnimationFrame(()=>{layoutFloat();fitAll()})}
 function plantPicker(){state='plants';sheet.classList.remove('ed');setChrome(false);
  sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">Choose plant</h2><button class="iconbtn" id="pkX" aria-label="Close">✕</button></div>
@@ -1228,6 +1228,7 @@ const gpsOK=()=>!!CAL&&!!navigator.geolocation&&window.isSecureContext;
 function ensureWatch(){if(gWatch!=null||!navigator.geolocation)return;
  try{gWatch=navigator.geolocation.watchPosition(onFix,e=>{if(nav.run&&nav.gps){const g=$('#nGps');if(g)g.textContent='GPS error: '+e.message+' — allow location for this site, and open the app from its https address.'}else if(state==='home'&&fromId==='__gps'){const t=$('#gpsTxt');if(t)t.textContent='Location not available: '+e.message}},{enableHighAccuracy:true,maximumAge:2000,timeout:20000})}catch(e){}}
 function onFix(p){GPS={m:CAL?project(p.coords.latitude,p.coords.longitude):null,acc:p.coords.accuracy||99,t:Date.now(),raw:p};
+ {const ea=$('#emgA');if(ea&&!ea.classList.contains('hidden')&&$('#eWhere')&&Date.now()-whereT>4000&&(fromId==='__gps'||!fromManual)){const e=emgFor();if(e)renderWhere(e)}}
  if(nav.run&&nav.gps){onGps(p);return}if(!GPS.m)return;apply();checkGate(GPS.m);
  const n=nearPlace(GPS.m);
  if(state==='home'&&!fromManual&&fromId!=='__gps'&&GPS.acc<60&&n&&n.d<400){fromId='__gps';home();return}
@@ -1457,9 +1458,8 @@ function showEmg(reopen){const e=emgFor();if(!e)return;const t=ETYPES[e.type]||E
  el.innerHTML=`<div class="eh"><div style="font-size:44px">${t[0]}</div><b>${drill?'MOCK DRILL':'EMERGENCY'}</b><div style="font-size:18px;font-weight:700">${esc(t[1])} · ${esc(CUR.code)}</div><div style="opacity:.9;font-size:13px">Declared ${fmtT(e.at)} by ${esc(e.by)}</div></div>
  <div class="ebody">${e.msg?`<p style="font-size:18px;font-weight:700;margin:14px 0 6px">${esc(e.msg)}</p>`:''}
  ${(e.upd||[]).slice(-3).reverse().map(u=>`<div class="note" style="margin:6px 0">🔔 ${fmtT(u.t)} — ${esc(u.m)}</div>`).join('')}
+ <div class="ap" id="eWhere"></div>
  <h3>What to do</h3><ol>${t[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
- <div class="ap"><div class="muted">Where to go</div>${a?`<div class="big" style="font-size:22px">👥 ${esc(a.p.n)}</div><div class="muted">${fmtM(a.r.total*MPU())} on foot${emgZone()?' · route avoids the danger area':''}</div>
-  <button class="go" id="eGo" style="width:100%;margin-top:8px;font-size:17px;min-height:52px">🏃 Guide me to ${esc(a.p.n)}</button>`:`<div style="font-weight:700">Follow the security team's instructions and move away from the danger area.</div>`}</div>
  ${sec?`<a class="primary" href="tel:${esc(sec.replace(/[^0-9+]/g,''))}" style="display:flex;justify-content:center;align-items:center;border-radius:24px;min-height:48px;text-decoration:none;margin-bottom:10px">📞 Call security · ${esc(sec)}</a>`:''}
  <div class="lbl">Your name (for the roll call)</div><input id="eName" maxlength="40" value="${esc((IST&&IST.name)||localStorage.getItem('prn_name')||'')}">
  <div class="row" style="margin-top:10px"><button class="${ack?'ghost':'danger'}" id="eMove" style="flex:1">${ack==='moving'?'✔ Moving (sent)':'🚶 I am moving to the assembly point'}</button></div>
@@ -1471,7 +1471,7 @@ function showEmg(reopen){const e=emgFor();if(!e)return;const t=ETYPES[e.type]||E
  $('#eSafe').onclick=()=>{setAck(e.id,'safe');send('safe',a?a.p.n:'');stopELoop();el.classList.add('hidden');emgBar(e);toast('✔ Marked safe. Stay at the assembly point until the all clear.')};
  const mn=$('#eMin');if(mn)mn.onclick=()=>{el.classList.add('hidden');emgBar(e)};
  {const ec=$('#eCtl');if(ec)ec.onclick=()=>{stopELoop();el.classList.add('hidden');emgEntry()}}
- const go=$('#eGo');if(go)go.onclick=()=>{if(!eAck(e.id)){setAck(e.id,'moving');send('moving',a.p.n)}stopELoop();el.classList.add('hidden');emgBar(e);if(nav.run)stopNav();CFG.mode='walk';preview(a.p.id);if(nav.route){startNav(gpsOK())}};
+ renderWhere(e);
  if(!reopen&&!ack){stopELoop();const say=()=>{siren(5);setTimeout(()=>speak(T().emg(a?a.p.n:'the assembly point')+(CFG.lang==='en'&&e.msg?' '+e.msg:''),{p:3,force:true}),5200)};say();ELOOP=setInterval(say,30000)}}
 /* ---- share to the company staff WhatsApp group (WhatsApp opens; the officer picks the staff group and sends) ---- */
 function waShare(text){const u='https://wa.me/?text='+encodeURIComponent(text);let w=null;try{w=window.open(u,'_blank')}catch(e){}if(!w)location.href=u}
@@ -1491,6 +1491,30 @@ function emgEntry(){if(!LIVE.url){toast('Connect the live service first (Admin �
  <button class="ghost" id="elA" style="width:100%;margin-top:10px">🔒 Admin PIN</button>`;
  $('#elX').onclick=home;$('#elD').onclick=()=>{AFTER=emgControl;deptLogin()};$('#elA').onclick=()=>{AFTER=emgControl;adminLogin()};requestAnimationFrame(layoutFloat)}
 $('#emgFab').onclick=()=>emgEntry();
+/* ---- "Where to go": nearest assembly point from the visitor's GPS position or from a place they pick ---- */
+function apOptions(e){const Z=emgZone();let all=MAP.places.filter(p=>/assembly/i.test(p.n)&&N(p.node));if(e&&e.ap&&e.ap.length){const pick=all.filter(p=>e.ap.includes(p.id));if(pick.length)all=pick}
+ return all.map(p=>{const inZ=Z&&dist([p.r[0]+p.r[2]/2,p.r[1]+p.r[3]/2],Z.c)<=Z.r,r=inZ?null:routeFrom(p.id,'walk');return{p,r,inZ}}).sort((a,b)=>(a.r?a.r.total:1e9)-(b.r?b.r.total:1e9))}
+function emgGuide(e,id){if(!eAck(e.id)){setAck(e.id,'moving');if(LIVE.url)fetch(LIVE.url,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'safe',plant:CUR.id,status:'moving',name:(localStorage.getItem('prn_name')||''),place:P(id).n,dev:devId()})}).catch(()=>{})}
+ stopELoop();$('#emgA').classList.add('hidden');emgBar(e);if(nav.run)stopNav();CFG.mode='walk';preview(id);if(nav.route)startNav(fromId==='__gps'&&gpsOK())}
+let whereT=0;
+function renderWhere(e){const box=$('#eWhere');if(!box)return;whereT=Date.now();
+ if(gpsOK()){ensureWatch();if(!fromManual&&fromId!=='__gps'&&GPS&&GPS.m&&GPS.acc<80&&Date.now()-GPS.t<60000)fromId='__gps'}
+ const vis=MAP.places.filter(p=>!p.hide&&N(p.node)).sort((a,b)=>a.n.localeCompare(b.n)),L=apOptions(e),best=L.find(x=>x.r);
+ const g=fromId==='__gps';
+ box.innerHTML=`<div class="muted" style="font-weight:700">📍 Where are you now?</div>
+  <select id="eFrom" style="width:100%;margin:4px 0">${gpsOK()?`<option value="__gps" ${g?'selected':''}>📍 My GPS location${GPS&&GPS.m?' (±'+Math.round(GPS.acc)+' m)':' — finding…'}</option>`:''}${vis.map(p=>`<option value="${esc(p.id)}" ${fromId===p.id?'selected':''}>${esc(p.n)}</option>`).join('')}</select>
+  <div class="muted" style="font-size:12px">${g?(GPS&&GPS.m?esc(gpsText()):'Waiting for GPS… if it does not come, pick the nearest building above.'):gpsOK()?'Not sure? Choose “My GPS location”.':'Pick the building you are at or nearest to.'}</div>
+  ${best?`<div class="muted" style="margin-top:8px">Nearest safe assembly point</div><div class="big" style="font-size:22px">👥 ${esc(best.p.n)}</div><div class="muted">${fmtM(best.r.total*MPU())} on foot · about ${Math.max(1,Math.round(best.r.total*MPU()/SPD('walk')/60))} min${emgZone()?' · route avoids the danger area':''}</div>
+   <button class="go" data-ego="${esc(best.p.id)}" style="width:100%;margin-top:8px;font-size:17px;min-height:56px">🏃 Guide me to ${esc(best.p.n)}</button>`
+   :`<div style="font-weight:700;margin-top:8px">${L.length?'No walking route found from here — follow the security team and move away from the danger area.':'Follow the security team’s instructions and move away from the danger area.'}</div>`}
+  ${L.length>1?`<div class="muted" style="margin-top:10px">Other assembly points</div>${L.filter(x=>x!==best).map(x=>`<div class="row between" style="padding:6px 0;border-top:1px solid #0001"><div>👥 <b>${esc(x.p.n)}</b><div class="muted" style="font-size:12px">${x.inZ?'⛔ inside the danger area — do not go':x.r?fmtM(x.r.total*MPU())+' on foot':'no route from here'}</div></div>${x.r?`<button class="ghost" data-ego="${esc(x.p.id)}">Go</button>`:''}</div>`).join('')}`:''}`;
+ $('#eFrom').onchange=ev=>{fromId=ev.target.value;fromManual=ev.target.value!=='__gps';if(fromId==='__gps')ensureWatch();renderWhere(e)};
+ box.querySelectorAll('[data-ego]').forEach(b=>b.onclick=()=>emgGuide(e,b.dataset.ego))}
+/* home screen card while an emergency is on */
+function emgCard(){const e=emgFor();if(!e||isCtl())return'';const t=ETYPES[e.type]||ETYPES.evac,best=apOptions(e).find(x=>x.r);
+ return`<div class="ctx" style="background:#fce8e6;border:2px solid #c5221f;margin-bottom:10px"><b style="color:#c5221f;font-size:17px">${t[0]} ${e.type==='drill'?'MOCK DRILL':'EMERGENCY'} — ${esc(t[1])}</b>
+  <div style="margin:4px 0">${best?`Go to <b>👥 ${esc(best.p.n)}</b> · ${fmtM(best.r.total*MPU())} from ${esc(fromLabel()||'here')}`:'Follow the security team’s instructions.'}</div>
+  <div class="row">${best?`<button class="go" id="hEgo" data-id="${esc(best.p.id)}" style="flex:1">🏃 Guide me</button>`:''}<button class="ghost" id="hEdet">What to do</button></div></div>`}
 function stopELoop(){clearInterval(ELOOP);ELOOP=0}
 function allClear(e){stopELoop();const el=$('#emgA');el.className='clear';el.classList.remove('hidden');
  el.innerHTML=`<div class="eh"><div style="font-size:44px">✅</div><b>ALL CLEAR</b><div style="font-size:16px">The ${e.type==='drill'?'mock drill':'emergency'} at ${esc(CUR.code)} is over.</div></div><div class="ebody"><p style="font-size:17px">You may return to your work. Follow the security team's instructions.</p><button class="go" id="eOk" style="width:100%">OK</button></div>`;
