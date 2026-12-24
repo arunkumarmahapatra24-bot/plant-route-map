@@ -170,7 +170,7 @@ const ROADS=[ // r: who can route on it
  {t:'walk',n:'Walkway',r:'walk',d:[['#8d6e63',10],['#fff',2.5,'2 6']]},
  {t:'rail',n:'Railway line',r:null,d:[['#8d6e63',15,'3 6'],['#37474f',7],['#eceff1',2.6]]},
  {t:'conv',n:'Conveyor / pipe rack',r:null,d:[['#e65100',10],['#ffb74d',5,'8 4']]},
- {t:'fence',n:'Boundary / fence',r:null,d:[['#455a64',3,'10 4 2 4']]},
+ {t:'fence',n:'Compound wall / fence (blocks everyone)',r:null,blk:'all',d:[['#fff',6,'',.7],['#e91e63',2.2],['#e91e63',6,'0.1 14',1]]},
  {t:'pipe',n:'Above-ground hydrant / pipe line (blocks vehicles)',r:null,blk:'drive',d:[['#fff',8],['#c62828',5],['#ff8a80',2,'5 4']]},
  {t:'barrier',n:'Barrier / closed gate (blocks everyone)',r:null,blk:'all',d:[['#fff',9],['#212121',6],['#fbc02d',6,'6 6']]}];
 const RT=t=>ROADS.find(r=>r.t===t)||ROADS[1];
@@ -438,7 +438,7 @@ function building0(p){const [x,y,w,h]=p.r,op=MAP.bg?.6:.85,c=esc(p.c),id=`id="r_
  if(p.sh==='none')return`<rect ${id} x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="none" stroke="none" stroke-width="2.5"/>`;
  return`<rect ${id} x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${c}" opacity="${op}" stroke="#fff" stroke-width="2"/>`}
 function buildWorld(){sideMode();const ed=state==='edit',E=liveEdges(),see=MAP.bg&&MAP.roads==='light';
- const layer=i=>ROADS.map(rt=>{const d=rt.d[i];if(!d)return'';return E.filter(e=>(e.t||'road')===rt.t).map(e=>ln(N(e.a),N(e.b),`stroke="${d[0]}" stroke-width="${d[1]}" ${d[2]?`stroke-dasharray="${d[2]}"`:''} opacity="${d[3]||1}" stroke-linecap="${rt.t==='rail'||rt.t==='fence'?'butt':'round'}"`)).join('')}).join('');
+ const layer=i=>ROADS.map(rt=>{const d=rt.d[i];if(!d)return'';return E.filter(e=>(e.t||'road')===rt.t).map(e=>ln(N(e.a),N(e.b),`stroke="${d[0]}" stroke-width="${d[1]}" ${d[2]?`stroke-dasharray="${d[2]}"`:''} opacity="${d[3]||1}" stroke-linecap="${rt.t==='rail'?'butt':'round'}"`)).join('')}).join('');
  const arrows=E.filter(e=>e.o).map(e=>{const A=N(e.a),B=N(e.b),h=Math.atan2(B[1]-A[1],B[0]-A[0])*180/Math.PI;return`<path d="M-7 -6 5 0 -7 6z" fill="#fbbc04" transform="translate(${(A[0]+B[0])/2} ${(A[1]+B[1])/2}) rotate(${h})"/>`}).join('');
  let hl='';if(ed&&sel){if(sel.k==='edge'&&MAP.edges[sel.i])hl=ln(N(MAP.edges[sel.i].a),N(MAP.edges[sel.i].b),'stroke="#fbbc04" stroke-width="12" stroke-linecap="round" opacity=".9"');
   if(sel.k==='place'&&P(sel.id)){const r=P(sel.id).r;hl=`<rect x="${r[0]-4}" y="${r[1]-4}" width="${r[2]+8}" height="${r[3]+8}" rx="8" fill="none" stroke="#fbbc04" stroke-width="5"/>`;if(N(P(sel.id).node))hl+=ln([r[0]+r[2]/2,r[1]+r[3]/2],N(P(sel.id).node),'stroke="#fbbc04" stroke-width="3" stroke-dasharray="6 4"')}}
@@ -684,18 +684,36 @@ function onGps(p){const m=project(p.coords.latitude,p.coords.longitude),acc=p.co
 function showAlert(txt,ms){const a=$('#alert');a.classList.remove('hidden');a.style.top=($('#banner').offsetHeight+16+TOPX())+'px';a.textContent=txt;clearTimeout(showAlert.t);showAlert.t=setTimeout(()=>a.classList.add('hidden'),ms||3500)}
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 function cooled(k,sec){const now=Date.now();if(nav.cool[k]&&now-nav.cool[k]<sec*1000)return false;nav.cool[k]=now;return true}
-function track(m,hd,acc){const r=nav.route,s=snap(r,m),offM=s.off*MPU(),L=T();
- const near=r.steps.some(st=>st.type!=='depart'&&st.type!=='arrive'&&Math.abs(st.d-s.d)*MPU()<30);
- const lim=near?Math.max(15,acc*.8):Math.max(35,acc*1.2),need=near?2:3;
- if(offM>lim){nav.off++;if(nav.off===1&&near)buzz(80);if(nav.off>=need)reroute(m)}
- else{nav.off=0;nav.dist=s.d;
-  if(hd!=null){const h=posAt(r,s.d).h,diff=Math.abs(ang(hd-h));
-   if(diff>2.2){if(++nav.wrongN>=3&&cooled('turn',15)){speak(L.turn,{p:3});showAlert('↩ '+L.turnB,5000);buzz([250,120,250])}}else nav.wrongN=0}}
+/* road the person is actually on (nearest road they may use) */
+function matchRoad(m){let best=null;liveEdges().forEach(e=>{if(!RT(e.t).r||!routable(e,CFG.mode))return;const q=projSeg(m,N(e.a),N(e.b));if(!best||q.d<best.d)best={e,d:q.d,q}});return best}
+function routeHas(r,e){if(!r._ek){r._ek=new Set();r.segs.forEach(sg=>{r._ek.add(sg.a.join()+'|'+sg.b.join());r._ek.add(sg.b.join()+'|'+sg.a.join())})}return r._ek.has(N(e.a).join()+'|'+N(e.b).join())}
+function track(m,hd,acc){const r=nav.route,s=snap(r,m),M=MPU(),offM=s.off*M,L=T();acc=Math.min(acc||10,40);
+ if(nav.trR!==r){nav.trR=r;nav.maxD=s.d;nav.wrongAt=null;nav.back=0;nav.off=0}
+ // 1) off the route: quicker when the person is clearly on another road
+ const mm=matchRoad(m),onOther=mm&&!routeHas(r,mm.e)&&mm.d*M<Math.max(8,acc*.5)&&offM>Math.max(10,acc*.4);
+ const lim=Math.max(15,Math.min(acc,30));
+ if(offM>lim||onOther){nav.off++;if(nav.off===1){buzz(80);showAlert('⚠ '+L.offB,2500)}if(nav.off>=2)reroute(m,hd);hazards(m,offM);return}
+ nav.off=0;
+ // 2) wrong direction on the right road: works even without a compass, from progress along the route
+ if(s.d>nav.maxD)nav.maxD=s.d;nav.dist=s.d;
+ const backM=(nav.maxD-s.d)*M,jit=Math.max(10,acc*.6);
+ let wrong=backM>jit;if(hd!=null){const h=posAt(r,s.d).h;if(Math.abs(ang(hd-h))>2.2){if(++nav.wrongN>=2)wrong=true}else nav.wrongN=0}
+ if(wrong){nav.back++;
+  if(nav.back===2||(nav.back===1&&backM>jit*1.5)){if(cooled('turn',8)){speak(L.turn,{p:3});showAlert('↩ '+L.turnB,5000);buzz([250,120,250])}if(nav.wrongAt==null)nav.wrongAt=s.d}
+  // kept going the wrong way: give a new route from where they are, in the direction they are moving
+  if(nav.wrongAt!=null&&((nav.wrongAt-s.d)*M>20||backM>40))reroute(m,hd!=null?hd:posAt(r,s.d).h+Math.PI)}
+ else if(backM<4){nav.back=0;nav.wrongAt=null}
  hazards(m,offM)}
-function reroute(m){const r=nav.route,L=T();nav.off=0;nav.wrongN=0;
- let best=null,bd=1e9;const AD=adjacency(CFG.mode);for(const k in MAP.nodes){if(!AD[k]||!AD[k].length)continue;const d=dist(N(k),m);if(d<bd){bd=d;best=k}}
- const rem=(r.viaIds||[]).filter((v,i)=>r.viaD[i]>nav.dist+3);const nr=best&&makeRoute(best,r.dest.id,m,undefined,undefined,rem);showAlert('⚠ '+L.offB,3500);buzz([200,100,200]);
- if(nr){if(cooled('off',6))speak(L.off,{p:3});nav.route=nr;nav.dist=0;nav.said=new Set(['0n']);nav.sim={mode:'route'};drawRoute(nr,0)}}
+function reroute(m,hd){const r=nav.route,L=T();nav.off=0;nav.wrongN=0;nav.back=0;nav.wrongAt=null;
+ const rem=(r.viaIds||[]).filter((v,i)=>r.viaD[i]>nav.dist+3),dest=r.dest.id;let nr=null;
+ // start from the ends of the road they are on; prefer the end they are heading to (no sudden U-turn), else the shorter
+ const mm=matchRoad(m);
+ if(mm){const cand=[mm.e.a,mm.e.b].map(k=>{const q=makeRoute(k,dest,m,undefined,undefined,rem);if(!q)return null;let c=q.total;
+   if(hd!=null){const v=[N(k)[0]-m[0],N(k)[1]-m[1]];if(Math.hypot(v[0],v[1])>1&&(v[0]*Math.cos(hd)+v[1]*Math.sin(hd))<0)c+=40/MPU()}return{q,c}}).filter(Boolean);
+  cand.sort((a,b)=>a.c-b.c);nr=cand.length?cand[0].q:null}
+ if(!nr){let best=null,bd=1e9;const AD=adjacency(CFG.mode);for(const k in MAP.nodes){if(!AD[k]||!AD[k].length)continue;const d=dist(N(k),m);if(d<bd){bd=d;best=k}}nr=best&&makeRoute(best,dest,m,undefined,undefined,rem)}
+ showAlert('⚠ '+L.offB,3500);buzz([200,100,200]);
+ if(nr){if(cooled('off',5))speak(L.off,{p:3});nav.route=nr;nav.dist=0;nav.said=new Set(['0n']);nav.sim={mode:'route'};drawRoute(nr,0)}}
 function hazards(m,offM){const L=T();
  MAP.places.forEach(p=>{if(!p.restrict||p.id===nav.route.dest.id)return;const r=p.r,dx=Math.max(r[0]-m[0],0,m[0]-r[0]-r[2]),dy=Math.max(r[1]-m[1],0,m[1]-r[1]-r[3]);
   if(Math.hypot(dx,dy)*MPU()<15&&cooled('r'+p.id,30)){speak(L.restr(p.n),{p:3,big:true});showAlert('⛔ '+p.n,5000);buzz([400,150,400])}});
@@ -1273,7 +1291,7 @@ function renderLive(B){const st=!LIVE.url?'Not connected':LIVE.ok?(LIVE.setup?'C
 let GPS=null,gWatch=null,fromManual=!!qs.get('from');
 const gpsOK=()=>!!CAL&&!!navigator.geolocation&&window.isSecureContext;
 function ensureWatch(){if(gWatch!=null||!navigator.geolocation)return;
- try{gWatch=navigator.geolocation.watchPosition(onFix,e=>{if(nav.run&&nav.gps){const g=$('#nGps');if(g)g.textContent='GPS error: '+e.message+' — allow location for this site, and open the app from its https address.'}else if(state==='home'&&fromId==='__gps'){const t=$('#gpsTxt');if(t)t.textContent='Location not available: '+e.message}},{enableHighAccuracy:true,maximumAge:2000,timeout:20000})}catch(e){}}
+ try{gWatch=navigator.geolocation.watchPosition(onFix,e=>{if(nav.run&&nav.gps){const g=$('#nGps');if(g)g.textContent='GPS error: '+e.message+' — allow location for this site, and open the app from its https address.'}else if(state==='home'&&fromId==='__gps'){const t=$('#gpsTxt');if(t)t.textContent='Location not available: '+e.message}},{enableHighAccuracy:true,maximumAge:1000,timeout:20000})}catch(e){}}
 function onFix(p){GPS={m:CAL?project(p.coords.latitude,p.coords.longitude):null,acc:p.coords.accuracy||99,t:Date.now(),raw:p};
  {const ea=$('#emgA');if(ea&&!ea.classList.contains('hidden')&&$('#eWhere')&&Date.now()-whereT>4000&&(fromId==='__gps'||!fromManual)){const e=emgFor();if(e)renderWhere(e)}}
  if(nav.run&&nav.gps){onGps(p);return}if(!GPS.m)return;apply();checkGate(GPS.m);
