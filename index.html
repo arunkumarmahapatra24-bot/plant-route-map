@@ -105,6 +105,14 @@ h2{font-size:19px;margin:4px 0 8px}h3{font-size:16px;margin:14px 0 6px}
 @media (min-width:900px){body.side #pubBar{right:auto;width:400px;left:12px}}
 #emgBar{position:fixed;top:0;left:0;right:0;z-index:60;border-radius:0;min-height:40px;background:#c5221f;color:#fff;font-weight:800;font-size:15px;animation:eflash 1s steps(2) infinite}
 body.emgon #top{top:40px}body.emgon #banner{top:48px}
+#reg{position:fixed;inset:0;z-index:52;background:#f1f3f4;overflow:auto;padding:0 0 28px}
+#reg .rh{position:sticky;top:0;z-index:2;background:var(--blue);color:#fff;padding:14px 16px}#reg .rh b{font-size:19px;display:block}
+#reg .card{background:#fff;border-radius:16px;margin:12px;padding:12px 14px;box-shadow:0 1px 3px #0002}#reg .card h3{margin:0 0 6px;font-size:16px}
+#reg .lbl i{color:#c5221f;font-style:normal}#reg input,#reg select{width:100%}#reg .err{outline:2px solid #c5221f}
+#reg .pass{background:#fff;border-radius:20px;margin:14px;overflow:hidden;box-shadow:0 2px 10px #0003}
+#reg .pass .ph{background:linear-gradient(135deg,#1a73e8,#0b57d0);color:#fff;padding:14px 16px}#reg .pass .pn{font-size:26px;font-weight:800;letter-spacing:1px}
+#reg .pass .pr{display:flex;justify-content:space-between;gap:10px;padding:6px 16px;border-bottom:1px solid #f1f3f4}#reg .pass .pr span:first-child{color:#5f6368}
+#reg .pass .pr span:last-child{font-weight:700;text-align:right}
 #ind{position:fixed;inset:0;z-index:50;background:#fff;overflow:auto;padding:0 16px 24px}
 #ind .ih{position:sticky;top:0;background:#fff;padding:12px 0 8px;border-bottom:1px solid #eee;z-index:1}
 #ind .prog{height:6px;border-radius:3px;background:#e8eaed;margin-top:8px;overflow:hidden}#ind .prog i{display:block;height:100%;background:var(--green)}
@@ -153,6 +161,7 @@ body.emgon #top{top:40px}body.emgon #banner{top:48px}
 <div id="emgA" class="hidden" role="alertdialog" aria-modal="true" aria-label="Emergency"></div>
 <button id="emgBar" class="hidden"></button>
 <button id="pubBar" class="hidden"></button>
+<div id="reg" class="hidden" role="dialog" aria-modal="true" aria-label="Visitor registration"></div>
 <div id="ind" class="hidden" role="dialog" aria-modal="true" aria-label="Safety induction"></div>
 <div id="poster" class="hidden"></div>
 <div id="toast"></div>
@@ -607,7 +616,7 @@ function hero(){const g=gmaps();return`<div class="hero">${CUR.photo?`<img src="
 
 function home(){state='home';sel=null;nav.route=null;OPT={};sheet.classList.remove('ed');setChrome(false);buildWorld();
  const vis=MAP.places.filter(p=>!p.hide);if(fromId==='__gps'&&!(GPS&&GPS.m))fromId=null;if(fromId!=='__gps'&&!P(fromId))fromId=(P(MAP.start)||vis[0]||{}).id;if(gpsOK())ensureWatch();
- sheet.innerHTML=`<div class="handle"></div>${emgCard()}${noticeCard()}${welcomeCard()}${hero()}`+(vis.length?`<h2 style="margin-top:10px">Where do you want to go?</h2>
+ sheet.innerHTML=`<div class="handle"></div>${emgCard()}${myPass()?`<button class="ghost" id="hPass" style="width:100%;margin-bottom:8px;justify-content:flex-start">🪪 My visitor pass · ${esc(myPass().pass)} · meeting ${esc(myPass().host)}</button>`:regCfg().mode!=='off'&&!isAdmin()&&!DEPT?`<button class="primary" id="hReg" style="width:100%;margin-bottom:8px">🪪 Register as a visitor</button>`:''}${noticeCard()}${welcomeCard()}${hero()}`+(vis.length?`<h2 style="margin-top:10px">Where do you want to go?</h2>
  <div class="lbl">Travelling by</div>${modeBar()}
  <div class="lbl">You are at</div><select id="fromSel">${gpsOK()?`<option value="__gps" ${fromId==='__gps'?'selected':''}>📍 My current location (GPS)</option>`:''}${vis.map(p=>`<option value="${esc(p.id)}" ${p.id===fromId?'selected':''}>${esc(p.i)} ${esc(p.n)}</option>`).join('')}</select>${fromId==='__gps'?`<div class="muted" id="gpsTxt" style="margin-top:4px">${gpsText()}</div>`:''}
  ${emgOn()?`<button class="ghost" id="emgChip" style="width:100%;margin-top:10px;background:#fce8e6;color:#c5221f;font-weight:700">🆘 Emergency numbers & assembly point</button>`:''}
@@ -617,7 +626,7 @@ function home(){state='home';sel=null;nav.route=null;OPT={};sheet.classList.remo
  :`<h2 style="margin-top:10px">Map not set up yet</h2><p class="muted">${isAdmin()?'This plant has no roads or places yet. Upload a layout picture or satellite screenshot and draw the roads in the map editor.':''}</p>${isAdmin()?`<button class="primary" id="setupBtn">✏️ Set up ${esc(CUR.code)} map</button>`:`<p class="muted">The route map for this plant is coming soon. Please ask security at the gate for directions.</p>`}`);
  bindWelcome();const fs=$('#fromSel');if(fs)fs.onchange=e=>{fromId=e.target.value;fromManual=true;home()};const ec=$('#emgChip');if(ec)ec.onclick=emergency;const rc=$('#rxChip');if(rc)rc.onclick=restrList;
  const sb=$('#setupBtn');if(sb)sb.onclick=()=>openPanel('map');
- sheet.querySelectorAll('.dest').forEach(b=>b.onclick=()=>preview(b.dataset.id));sheet.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);home()});{const g=$('#hEgo');if(g)g.onclick=()=>emgGuide(emgFor(),g.dataset.id);const d=$('#hEdet');if(d)d.onclick=()=>showEmg(true)}
+ sheet.querySelectorAll('.dest').forEach(b=>b.onclick=()=>preview(b.dataset.id));sheet.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);home()});{const hp=$('#hPass');if(hp)hp.onclick=()=>showPass(false);const hr=$('#hReg');if(hr)hr.onclick=()=>openReg(false)}{const g=$('#hEgo');if(g)g.onclick=()=>emgGuide(emgFor(),g.dataset.id);const d=$('#hEdet');if(d)d.onclick=()=>showEmg(true)}
  requestAnimationFrame(()=>{layoutFloat();fitAll()})}
 function plantPicker(){state='plants';sheet.classList.remove('ed');setChrome(false);
  sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">Choose plant</h2><button class="iconbtn" id="pkX" aria-label="Close">✕</button></div>
@@ -633,6 +642,7 @@ function chooseOpt(id){const p=P(id);state='opt';sel=id;nav.route=null;buildWorl
  <div class="g2">${choices(p).map(o=>`<button class="dest" data-o="${esc(o.id)}" style="min-height:64px"><span class="dot" style="background:${esc(p.c)}">${esc(o.i||p.i||'📍')}</span><span>${esc(o.n)}${o.sub?`<br><small class="muted">${esc(o.sub)}</small>`:''}</span></button>`).join('')}</div>`;
  sheet.scrollTop=0;$('#back').onclick=home;sheet.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{OPT[id]=b.dataset.o;preview(id)});requestAnimationFrame(()=>{layoutFloat();fitAll()})}
 function preview(id){if(id===fromId){toast('You are already at '+P(id).n);return}
+ if(regNeeded()&&regCfg().mode==='required'){REGNEXT=id;openReg(true);return}
  {const p0=P(id);if(p0&&p0.opts&&p0.opts.length){const C=choices(p0);if(C.length>1&&!C.some(o=>o.id===OPT[id]))return chooseOpt(id)}}
  let r=routeFrom(id);if(!r){if(CFG.mode==='drive'&&routeFrom(id,'walk')){toast('Only reachable on foot — switched to Walk');CFG.mode='walk';saveCfg();return preview(id)}toast('No route found — check the map');return}
  state='preview';sel=id;nav.route=r;drawRoute(r);
@@ -1003,6 +1013,8 @@ function visitorMenu(){state='vmenu';sheet.classList.remove('ed');setChrome(fals
  <button class="ghost" id="vmRx" style="width:100%;margin-bottom:8px">🚧 Road restrictions${liveR().length?' ('+liveR().length+' active)':''}</button>
  <button class="ghost" id="vmPlant" style="width:100%">🏭 Change plant</button>
  <div class="note" id="vmLive" style="margin-top:10px;font-size:13px">${!LIVE.url?'⚪ Live updates: <b>not connected</b> — this phone does not know the live service address, so road restrictions, emergencies and map updates cannot reach it.':LIVE.ok?`🟢 Live updates: <b>connected</b>${LIVE.at?' · checked '+fmtT(LIVE.at):''}<br>Map: ${DB.livever?'published version of '+fmtT(DB.livever):'<b>not published yet</b> (this phone uses the built-in map)'}${DB.dirty?' · ⚠ this phone has unpublished edits':''}<br>Restrictions at ${esc(CUR.code)}: <b>${liveR().length}</b> active${liveR().filter(x=>!x.e&&x.kind!=='caution').length?' (⚠ '+liveR().filter(x=>!x.e&&x.kind!=='caution').length+' not on any road of this phone’s map — publish the map)':''}${liveR().some(x=>x.kind==='caution')?' · caution-only ones do not change the route':''} · Travelling by: <b>${esc((MODES.find(m=>m[0]===curMode())||['','',''])[2])}</b>`:'🔴 Live updates: <b>cannot reach the service</b> — check the internet connection.'}</div>
+ ${myPass()?`<button class="ghost" id="vmPass" style="width:100%;margin-top:8px">🪪 My visitor pass / check out</button>`:''}
+ ${DB.kiosk||!LIVE.url?'':`<button class="ghost" id="vmVis" style="width:100%;margin-top:8px">👥 Visitor dashboard (security / staff)</button>`}
  ${DB.kiosk||!MAP.places.some(p=>p.prods&&p.prods.length)?'':`<button class="ghost" id="vmAlloc" style="width:100%;margin-top:8px">🔁 Silo / product allocation (staff)</button>`}
  ${DB.kiosk||!LIVE.url?'':`<button class="danger" id="vmEmgC" style="width:100%;margin-top:8px">🚨 Emergency declaration (Admin / Safety)</button>`}
  ${DB.kiosk?'':`<button class="ghost" id="vmAdmin" style="width:100%;margin-top:8px">🔒 Admin login</button>`}`;
@@ -1017,7 +1029,7 @@ function visitorMenu(){state='vmenu';sheet.classList.remove('ed');setChrome(fals
  $('#vmTest').onclick=()=>{const box=$('#vmVI');if(!window.speechSynthesis){box.textContent='⚠ This browser has no voice. Open the app in Chrome (Android) or Safari (iPhone).';return}
   hush();if(vStyle()==='ann')speak(T().welcome(CUR.name||CUR.code),{p:3,force:true,big:true});else speak(T().straight,{p:3,force:true});const v=vPick(),nm=LNAME[CFG.lang];
   box.innerHTML=(CFG.mute?'🔇 Voice guidance is OFF — switch it On above. ':'')+(v?`✔ ${esc(nm)} voice found on this phone. If you heard nothing, turn up the <b>media volume</b> and check the phone is not on silent.`:CFG.lang==='en'?'✔ Using the phone’s default voice. If you heard nothing, turn up the <b>media volume</b>.':`⚠ No ${esc(nm)} voice found on this phone. Android: Settings → Text-to-speech → Google → install ${esc(nm)}. iPhone: Settings → Accessibility → Spoken Content → Voices. Or choose English.`)}
- $('#vmX').onclick=home;$('#vmRx').onclick=restrList;const ve=$('#vmEmg');if(ve)ve.onclick=emergency;const vf=$('#vmFb');if(vf)vf.onclick=()=>fbForm(true);bindInstall();const vi=$('#vmInd');if(vi)vi.onclick=()=>openInd(false);$('#vmPlant').onclick=plantPicker;const va=$('#vmAdmin');if(va)va.onclick=adminLogin;const vc=$('#vmEmgC');if(vc)vc.onclick=emgEntry;const vl=$('#vmAlloc');if(vl)vl.onclick=allocEntry;requestAnimationFrame(layoutFloat)}
+ $('#vmX').onclick=home;$('#vmRx').onclick=restrList;const ve=$('#vmEmg');if(ve)ve.onclick=emergency;const vf=$('#vmFb');if(vf)vf.onclick=()=>fbForm(true);bindInstall();const vi=$('#vmInd');if(vi)vi.onclick=()=>openInd(false);$('#vmPlant').onclick=plantPicker;const va=$('#vmAdmin');if(va)va.onclick=adminLogin;const vc=$('#vmEmgC');if(vc)vc.onclick=emgEntry;const vl=$('#vmAlloc');if(vl)vl.onclick=allocEntry;const vp=$('#vmPass');if(vp)vp.onclick=()=>showPass(false);const vv=$('#vmVis');if(vv)vv.onclick=visEntry;requestAnimationFrame(layoutFloat)}
 let AFTER=null;function afterLogin(){const f=AFTER;AFTER=null;if(f){f();return}home();openPanel('plant')}
 function adminLogin(){if(DB.kiosk){toast('This is the visitor app — editing is not available');return}state='login';setChrome(false);sheet.classList.remove('ed');const first=!DB.pinh&&!(LIVE.url&&LIVE.ok&&!LIVE.setup);
  sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">🔒 Admin ${first?'setup':'login'}</h2><button class="iconbtn" id="lgX" aria-label="Close">✕</button></div>
@@ -1036,7 +1048,7 @@ const appBase=()=>CFG.url||location.href.split(/[?#]/)[0];
 function linkFor(from){const q=new URLSearchParams({plant:CUR.id,from});if(LIVE.url)q.set('srv',LIVE.url);if(Object.keys(MAP.g).length)q.set('c',b64e(JSON.stringify({g:MAP.g})));return appBase()+'?'+q.toString()}
 const ADMIN=['plant','map','gps','qr','ind','live','set'];$('#logoutBtn').onclick=logout;
 function renderPanel(){$('#panelTitle').textContent=`${CUR.code} · Admin`;
- $('#tabs').innerHTML=[['plant','🏭 Plant & company'],['map','🗺️ Map editor'],['gps','📍 GPS setup'],['qr','🔳 QR posters'],['ind','🦺 Induction'],['live','🚧 Live & departments'],['emg','🚨 Emergency'],['set','⚙️ Settings & download']].map(([k,t])=>`<button data-t="${k}" class="${tab===k?'on':''}">${t}</button>`).join('');
+ $('#tabs').innerHTML=[['plant','🏭 Plant & company'],['map','🗺️ Map editor'],['gps','📍 GPS setup'],['qr','🔳 QR posters'],['ind','🦺 Induction'],['reg','🪪 Visitors'],['live','🚧 Live & departments'],['emg','🚨 Emergency'],['set','⚙️ Settings & download']].map(([k,t])=>`<button data-t="${k}" class="${tab===k?'on':''}">${t}</button>`).join('');
  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.t==='emg'){$('#panel').classList.add('hidden');emgControl();return}tab=b.dataset.t;addMode=false;renderPanel()});const B=$('#panelBody');
  if(!isAdmin()){$('#panel').classList.add('hidden');adminLogin();return}
  if(tab==='plant'&&addMode){B.innerHTML=`<h3>Add a new plant</h3><div class="g2"><div><div class="lbl">Short code</div><input id="aCode" maxlength="8" placeholder="e.g. KGU"></div><div><div class="lbl">Plant name</div><input id="aName" placeholder="e.g. Kolkata Grinding Unit"></div></div>
@@ -1099,6 +1111,15 @@ function renderPanel(){$('#panelTitle').textContent=`${CUR.code} · Admin`;
   const qf=$('#qFrom');if(!qf)return;const draw=()=>{const l=linkFor(qf.value);$('#qLink').textContent=l;qr($('#qrBox'),l,220)};qf.onchange=draw;draw();
   $('#qCopy').onclick=()=>copy(linkFor(qf.value));$('#qPoster').onclick=()=>poster(qf.value);return}
  if(tab==='live'){renderLive(B);return}
+ if(tab==='reg'){const c=regCfg(),sg=(id,k,o)=>`<div class="seg" id="${id}">${o.map(([v,t])=>`<button data-v="${v}" class="${c[k]===v?'on':''}">${t}</button>`).join('')}</div>`;
+  B.innerHTML=`<div class="note"><b>🪪 Visitor registration — ${esc(CUR.code)}</b><br>Visitors fill a short form (name, mobile, company, coming from, person to meet, department, destination, vehicle) and get a digital <b>visitor pass</b> with a QR code to show at the gate. Records go to the Google Sheet “Visitors”; security sees who is inside and checks people out.</div>
+  <div class="lbl">Registration</div>${sg('rgM','mode',[['required','Required before navigation'],['optional','Optional (can skip)'],['off','Off']])}
+  <div class="lbl">Host’s mobile number</div>${sg('rgH','hostMob',[['required','Required'],['optional','Optional']])}
+  <div class="lbl">Vehicle number for vehicles</div>${sg('rgV','vehNo',[['required','Required'],['optional','Optional']])}
+  <p class="muted">Changes reach visitors after ☁ Publish. The live service needs the latest Code.gs for the register.</p>
+  <button class="primary" id="rgList" style="width:100%">👥 Visitor dashboard</button>`;
+  [['rgM','mode'],['rgH','hostMob'],['rgV','vehNo']].forEach(([id,k])=>B.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{CUR.reg=Object.assign(regCfg(),{[k]:b.dataset.v});saveDB();renderPanel()}));
+  $('#rgList').onclick=()=>{$('#panel').classList.add('hidden');visList()};return}
  if(tab==='ind'){renderIndAdmin(B);return}
  if(tab==='set'){B.innerHTML=`<h3>Publish — two copies</h3>
   <div class="note"><b>👥 Visitor copy</b> — for the public, drivers and guests. Navigation only: no admin login, no editing. Put this one on GitHub Pages / Netlify and on the QR posters.<br><br><b>🔒 Admin copy</b> — keep this for yourself and other admins. Same maps plus Admin login to edit. Do not share it publicly.</div>
@@ -1168,7 +1189,7 @@ async function liveGet(a){const u=LIVE.url+(LIVE.url.includes('?')?'&':'?')+'a='
 async function livePost(body){const res=await fetch(LIVE.url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return res.json()}
 async function liveSync(quiet){if(!LIVE.url)return;
  try{const st=await liveGet('state');LIVE.ok=true;LIVE.setup=!!st.setup;LIVE.depts=st.depts||[];LIVE.at=Date.now();
-  const before=JSON.stringify(LIVE.restr.map(r=>r.id));LIVE.restr=st.restr||[];LIVE.emg=st.emg||null;const asBefore=JSON.stringify(LIVE.assign||{});LIVE.assign=st.assign||{};LIVE.assignMeta=st.assignMeta||{};if(asBefore!==JSON.stringify(LIVE.assign))setTimeout(allocChanged,50);try{localStorage.setItem('prn_restr',JSON.stringify({url:LIVE.url,restr:LIVE.restr}))}catch(e){}
+  const before=JSON.stringify(LIVE.restr.map(r=>r.id));LIVE.restr=st.restr||[];LIVE.emg=st.emg||null;setTimeout(flushVisits,200);const asBefore=JSON.stringify(LIVE.assign||{});LIVE.assign=st.assign||{};LIVE.assignMeta=st.assignMeta||{};if(asBefore!==JSON.stringify(LIVE.assign))setTimeout(allocChanged,50);try{localStorage.setItem('prn_restr',JSON.stringify({url:LIVE.url,restr:LIVE.restr}))}catch(e){}
   let mapChanged=false;
   if(st.ver&&st.ver!==(DB.livever||0)&&!DB.dirty){const m=await liveGet('map');if(m.db&&m.db.plants&&m.db.plants.length){const cur=CUR.id,pinh=DB.pinh;DB=m.db;DB.livever=m.ver;DB.pinh=DB.pinh||pinh;delete DB.dirty;
    DB.plants.forEach(p=>normMap(p.map));try{localStorage.setItem('prn_db',JSON.stringify(DB))}catch(e){}orderPlants();usePlant(DB.plants.some(p=>p.id===cur)?cur:DB.cur);setTitle();mapChanged=true;if(!quiet)toast('Map updated by admin')}}
@@ -1388,7 +1409,142 @@ function indKey(){const c=indCfg();return c.freq==='always'?null:CUR.id+(c.freq=
 function indDone(){const k=indKey();if(!k)return false;try{return!!JSON.parse(localStorage.getItem('prn_ind')||'{}')[k]}catch(e){return false}}
 function indMark(){const k=indKey();if(!k)return;try{const o=JSON.parse(localStorage.getItem('prn_ind')||'{}');o[k]=Date.now();localStorage.setItem('prn_ind',JSON.stringify(o))}catch(e){}}
 let INDSEEN=false;
-function maybeInd(){const c=indCfg();if(!c.on||isAdmin()||nav.run||indDone()||emgFor())return;if(c.freq==='always'&&INDSEEN)return;openInd(true)}
+/* ===================== VISITOR REGISTRATION & PASS ===================== */
+const regCfg=()=>Object.assign({mode:'required',hostMob:'optional',vehNo:'required'},CUR&&CUR.reg||{});
+const PURPOSE=['Official meeting','Material delivery','Material loading / pickup','Contract work','Service / maintenance','Audit / inspection','Interview','Training','Other'];
+const HDEPTS=['Admin / HR','Quality (QA/QC)','Production','Mechanical','Electrical','Instrumentation','Safety','Security','Stores','Despatch / Logistics','Accounts','Purchase','Packing plant','Civil','Management','Other'];
+function myPass(){try{const v=JSON.parse(localStorage.getItem('prn_visit')||'null');return v&&CUR&&v.plant===CUR.id&&!v.out&&Date.now()-v.at<16*3600e3?v:null}catch(e){return null}}
+function regSkipped(){try{return localStorage.getItem('prn_regskip')===CUR.id+':'+new Date().toDateString()}catch(e){return false}}
+function regNeeded(){const c=regCfg();return c.mode!=='off'&&!isAdmin()&&!DEPT&&!myPass()&&!emgFor()&&!(c.mode==='optional'&&regSkipped())}
+let REGNEXT=null;
+function openReg(auto){const c=regCfg(),el=$('#reg'),old=(()=>{try{return JSON.parse(localStorage.getItem('prn_vlast')||'{}')}catch(e){return{}}})();
+ const vis=MAP.places.filter(p=>!p.hide&&N(p.node)&&!p.restrict).sort((a,b)=>a.n.localeCompare(b.n));
+ const depts=[...new Set([...(LIVE.depts||[]),...HDEPTS])];
+ el.classList.remove('hidden');
+ el.innerHTML=`<div class="rh"><div class="row between"><div><b>🪪 Visitor registration</b><span style="opacity:.9">${esc(CUR.company||DB.group)} · ${esc(CUR.name)}</span></div>${c.mode==='required'&&auto?'':`<button class="iconbtn" id="rgX" aria-label="Close" style="background:#fff3;color:#fff">✕</button>`}</div></div>
+ <div class="card"><h3>1. About you</h3>
+  <div class="lbl">Full name <i>*</i></div><input id="rgName" autocomplete="name" maxlength="50" value="${esc(old.name||'')}">
+  <div class="lbl">Mobile number <i>*</i></div><input id="rgMob" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" placeholder="10-digit mobile" value="${esc(old.mob||'')}">
+  <div class="lbl">Company / organisation <i>*</i></div><input id="rgComp" autocomplete="organization" maxlength="60" value="${esc(old.comp||'')}">
+  <div class="lbl">Coming from (town / city) <i>*</i></div><input id="rgFrom" maxlength="40" value="${esc(old.from||'')}"></div>
+ <div class="card"><h3>2. Your visit</h3>
+  <div class="lbl">Purpose <i>*</i></div><select id="rgPur"><option value="">Choose…</option>${PURPOSE.map(x=>`<option ${old.purpose===x?'selected':''}>${esc(x)}</option>`).join('')}</select>
+  <div class="lbl">Person you are meeting <i>*</i></div><input id="rgHost" maxlength="50" placeholder="Name of the employee">
+  <div class="lbl">Their department <i>*</i></div><select id="rgHD"><option value="">Choose…</option>${depts.map(x=>`<option>${esc(x)}</option>`).join('')}</select>
+  <div class="lbl">Their mobile number ${c.hostMob==='required'?'<i>*</i>':'(if known)'}</div><input id="rgHM" type="tel" inputmode="tel" maxlength="15">
+  <div class="lbl">Where you are going in the plant <i>*</i></div><select id="rgDest"><option value="">Choose…</option><option value="?">Not sure — I will ask at the gate</option>${vis.map(p=>`<option value="${esc(p.id)}">${esc(p.n)}</option>`).join('')}</select>
+  <div class="lbl">Expected time inside</div><select id="rgDur">${[[1,'Up to 1 hour'],[2,'Up to 2 hours'],[4,'Up to 4 hours'],[8,'Up to 8 hours'],[12,'Full day']].map(([h,t])=>`<option value="${h}" ${h===2?'selected':''}>${t}</option>`).join('')}</select></div>
+ <div class="card"><h3>3. Coming by</h3>
+  <div class="seg" id="rgBy" style="flex-wrap:wrap">${[['walk','🚶 Walking'],['bike','🏍️ 2-wheeler'],['car','🚗 Car / jeep'],['truck','🚛 Truck / heavy']].map(([k,t])=>`<button data-b="${k}" class="${(old.by||'walk')===k?'on':''}">${t}</button>`).join('')}</div>
+  <div id="rgVW" class="${(old.by||'walk')==='walk'?'hidden':''}"><div class="lbl">Vehicle number ${c.vehNo==='required'?'<i>*</i>':''}</div><input id="rgVno" maxlength="14" placeholder="e.g. AP31TA1234" style="text-transform:uppercase" value="${esc(old.vno||'')}"></div>
+  <div class="lbl">People with you (not counting yourself)</div><input id="rgPer" type="number" min="0" max="50" value="0" inputmode="numeric">
+  <div class="lbl">ID card you will show at the gate</div><select id="rgId">${['Aadhaar','Driving licence','Company ID card','Voter ID','PAN card','Passport','Other'].map(x=>`<option ${old.idt===x?'selected':''}>${x}</option>`).join('')}</select>
+  <p class="muted" style="font-size:12px">Do not type your ID number here — just show the card to security.</p></div>
+ <div class="card"><label class="chk"><input type="checkbox" id="rgOk"> I agree that my details are recorded by ${esc(CUR.company||DB.group)} for safety and security while I am inside the plant, and I will follow the safety rules and the instructions of the security staff.</label></div>
+ <div style="padding:0 12px"><button class="go" id="rgGo" style="width:100%;min-height:54px;font-size:17px">✔ Register and get my visitor pass</button>
+ ${c.mode==='optional'?`<button class="ghost" id="rgSkip" style="width:100%;margin-top:8px">Skip for now</button>`:''}</div>`;
+ let by=old.by||'walk';
+ el.querySelectorAll('#rgBy button').forEach(b=>b.onclick=()=>{by=b.dataset.b;el.querySelectorAll('#rgBy button').forEach(x=>x.classList.toggle('on',x===b));$('#rgVW').classList.toggle('hidden',by==='walk')});
+ const x=$('#rgX');if(x)x.onclick=()=>{el.classList.add('hidden');REGNEXT=null};
+ const sk=$('#rgSkip');if(sk)sk.onclick=()=>{try{localStorage.setItem('prn_regskip',CUR.id+':'+new Date().toDateString())}catch(e){}el.classList.add('hidden');afterReg()};
+ $('#rgGo').onclick=async()=>{const v=k=>$(k).value.trim(),bad=[];el.querySelectorAll('.err').forEach(e=>e.classList.remove('err'));
+  const need=[['#rgName',v('#rgName').length>=2],['#rgMob',/^\+?\d{10,13}$/.test(v('#rgMob').replace(/[\s-]/g,''))],['#rgComp',!!v('#rgComp')],['#rgFrom',!!v('#rgFrom')],['#rgPur',!!v('#rgPur')],['#rgHost',v('#rgHost').length>=2],['#rgHD',!!v('#rgHD')],['#rgDest',!!v('#rgDest')],
+   ['#rgHM',c.hostMob!=='required'||/^\+?\d{10,13}$/.test(v('#rgHM').replace(/[\s-]/g,''))],['#rgVno',by==='walk'||c.vehNo!=='required'||v('#rgVno').length>=4]];
+  need.forEach(([k,ok])=>{if(!ok){bad.push(k);$(k).classList.add('err')}});
+  if(bad.length){toast('Please fill the marked fields');$(bad[0]).scrollIntoView({block:'center'});$(bad[0]).focus();return}
+  if(!$('#rgOk').checked){toast('Please tick the agreement');$('#rgOk').scrollIntoView({block:'center'});return}
+  const dest=v('#rgDest'),hrs=+v('#rgDur'),rec={plant:CUR.id,name:v('#rgName'),mob:v('#rgMob').replace(/[\s-]/g,''),comp:v('#rgComp'),from:v('#rgFrom'),purpose:v('#rgPur'),host:v('#rgHost'),hdept:v('#rgHD'),hmob:v('#rgHM').replace(/[\s-]/g,''),
+   dest:dest==='?'?'':dest,destN:dest&&dest!=='?'?P(dest).n:'Not sure',by,vno:by==='walk'?'':v('#rgVno').toUpperCase().replace(/\s/g,''),persons:Math.max(0,Math.min(50,+v('#rgPer')||0)),idt:v('#rgId'),at:Date.now(),until:Date.now()+hrs*3600e3,dev:devId()};
+  $('#rgGo').disabled=true;$('#rgGo').textContent='Registering…';
+  let pass=null;if(LIVE.url){try{const r=await livePost(Object.assign({a:'visit'},rec));if(r.ok)pass=r.pass}catch(e){}}
+  if(!pass){pass=CUR.code+'-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-L'+Math.random().toString(36).slice(2,5).toUpperCase();rec.pending=1;try{const q=JSON.parse(localStorage.getItem('prn_vq')||'[]');q.push(Object.assign({a:'visit'},rec,{pass}));localStorage.setItem('prn_vq',JSON.stringify(q))}catch(e){}}
+  rec.pass=pass;try{localStorage.setItem('prn_visit',JSON.stringify(rec));localStorage.setItem('prn_vlast',JSON.stringify({name:rec.name,mob:rec.mob,comp:rec.comp,from:rec.from,purpose:rec.purpose,by,vno:rec.vno,idt:rec.idt}));localStorage.setItem('prn_name',rec.name)}catch(e){}
+  if(by!=='walk')setMode(by);else setMode('walk');showPass(true)}}
+function showPass(fresh){const v=myPass();if(!v){openReg(false);return}const el=$('#reg');el.classList.remove('hidden');
+ el.innerHTML=`<div class="rh"><div class="row between"><b>🪪 Visitor pass</b><button class="iconbtn" id="psX" aria-label="Close" style="background:#fff3;color:#fff">✕</button></div></div>
+ ${fresh?`<div class="note" style="margin:12px;background:#e6f4ea">✔ Registered. Show this pass to security at the gate.</div>`:''}
+ <div class="pass"><div class="ph"><div style="opacity:.9">${esc(CUR.company||DB.group)} · ${esc(CUR.name)}</div><div style="font-size:13px;margin-top:6px">VISITOR PASS</div><div class="pn">${esc(v.pass)}</div></div>
+  <div style="display:flex;justify-content:center;padding:12px"><div id="psQR"></div></div>
+  ${[['Name',v.name],['Company',v.comp],['From',v.from],['Mobile',v.mob],['Meeting',v.host+' · '+v.hdept],['Going to',v.destN],['Purpose',v.purpose],['Coming by',({walk:'Walking',bike:'2-wheeler',car:'Car / jeep',truck:'Truck / heavy vehicle'})[v.by]+(v.vno?' · '+v.vno:'')],['People with you',String(v.persons)],['ID to show',v.idt],['In at',fmtT(v.at)],['Valid until',fmtT(v.until)]].map(([a,b])=>`<div class="pr"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('')}
+  ${v.pending?`<div class="pr"><span>⚠ Not yet sent</span><span>will send when online</span></div>`:''}</div>
+ <div style="padding:0 12px">${v.dest?`<button class="go" id="psNav" style="width:100%;min-height:52px">🧭 Navigate to ${esc(v.destN)}</button>`:''}
+  ${v.hmob?`<button class="primary" id="psWa" style="width:100%;margin-top:8px;background:#25d366">📲 Tell ${esc(v.host)} I have arrived</button>`:''}
+  <button class="ghost" id="psOut" style="width:100%;margin-top:8px">✅ Check out — I am leaving the plant</button></div>`;
+ el.scrollTop=0;if(window.QRCode)qr($('#psQR'),`${v.pass}|${v.name}|${v.mob}`,170);else $('#psQR').parentNode.remove();
+ $('#psX').onclick=()=>{el.classList.add('hidden');afterReg()};
+ const nv=$('#psNav');if(nv)nv.onclick=()=>{el.classList.add('hidden');REGNEXT=null;afterReg(v.dest)};
+ const wa=$('#psWa');if(wa)wa.onclick=()=>{const n=v.hmob.replace(/^\+?91/,'');const t=`Hello ${v.host}, I am ${v.name} from ${v.comp}. I have arrived at ${CUR.name} to meet you (${v.purpose}). Visitor pass ${v.pass}.`;
+  const u='https://wa.me/91'+n+'?text='+encodeURIComponent(t);let w=null;try{w=window.open(u,'_blank')}catch(e){}if(!w)location.href=u};
+ $('#psOut').onclick=async ev=>{const b=ev.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to check out';return}
+  if(LIVE.url)try{await livePost({a:'vout',pass:v.pass,dev:devId(),plant:v.plant})}catch(e){}
+  try{v.out=Date.now();localStorage.setItem('prn_visit',JSON.stringify(v))}catch(e){}el.classList.add('hidden');toast('Checked out — thank you for visiting. Have a safe journey!');home()}}
+function afterReg(dest){const d=dest||REGNEXT;REGNEXT=null;home();if(d&&P(d))preview(d);setTimeout(()=>maybeInd(),300)}
+function flushVisits(){if(!LIVE.url)return;let q=[];try{q=JSON.parse(localStorage.getItem('prn_vq')||'[]')}catch(e){}if(!q.length)return;
+ const x=q.shift();livePost(x).then(r=>{if(r&&r.ok){try{localStorage.setItem('prn_vq',JSON.stringify(q));const v=JSON.parse(localStorage.getItem('prn_visit')||'null');if(v&&v.pass===x.pass){v.pass=r.pass||v.pass;delete v.pending;localStorage.setItem('prn_visit',JSON.stringify(v))}}catch(e){}}}).catch(()=>{})}
+function startupReg(){if(regNeeded())openReg(true);else maybeInd()}
+/* ---- staff view: visitors inside ---- */
+function visEntry(){if(isAdmin()&&ADMINPIN||DEPT)return visList();if(!LIVE.url){toast('Connect the live service first');return}
+ state='vlogin';sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">👥 Visitors inside</h2><button class="iconbtn" id="vlX" aria-label="Close">✕</button></div>
+ <p class="muted">For security, safety and the admin. Log in with your department PIN.</p><button class="primary" id="vlD" style="width:100%">🦺 Department login</button><button class="ghost" id="vlA" style="width:100%;margin-top:8px">🔒 Admin PIN</button>`;
+ $('#vlX').onclick=home;$('#vlD').onclick=()=>{AFTER=visList;deptLogin()};$('#vlA').onclick=()=>{AFTER=visList;adminLogin()}}
+let VQ2='',VTAB='in',VDATA=null,VTIMER=0;
+const vAuth=()=>isAdmin()&&ADMINPIN&&!DEPT?{pin:ADMINPIN}:DEPT?{dept:DEPT.name,pin:DEPT.pin,by:DEPT.by}:null;
+const dur=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
+const BYI={walk:'🚶',bike:'🏍️',car:'🚗',truck:'🚛'};
+function bars(title,obj){const E=Object.entries(obj).sort((a,b)=>b[1]-a[1]).slice(0,6),mx=Math.max(1,...E.map(e=>e[1]));
+ return E.length?`<div class="ctx"><b>${title}</b>${E.map(([k,v])=>`<div style="display:flex;align-items:center;gap:8px;margin-top:4px"><span style="flex:0 0 42%;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k||'—')}</span><span style="flex:1;background:#e8eaed;border-radius:6px;height:14px"><i style="display:block;height:14px;border-radius:6px;background:#1a73e8;width:${Math.round(v/mx*100)}%"></i></span><b style="width:24px;text-align:right">${v}</b></div>`).join('')}</div>`:''}
+async function visList(){state='vlist';sheet.classList.remove('ed');setChrome(false);const au=vAuth();clearInterval(VTIMER);
+ sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">👥 Visitor dashboard · ${esc(CUR.code)}</h2><button class="iconbtn" id="vlX" aria-label="Close">✕</button></div><div id="vlB" class="muted">Loading…</div>`;
+ $('#vlX').onclick=()=>{clearInterval(VTIMER);home()};
+ if(!au||!LIVE.url){$('#vlB').textContent='Log in first';return}
+ const r=await livePost(Object.assign({a:'vlist',plant:CUR.id,scope:'today'},au)).catch(()=>null);if(state!=='vlist')return;const B=$('#vlB');if(!B)return;
+ if(!r||!r.ok){B.textContent=r&&r.err?r.err:'Not available — update the live service (Code.gs) and check internet';return}
+ VDATA=r.list;VTIMER=setInterval(()=>{if(state==='vlist')visList();else clearInterval(VTIMER)},60000);drawVis()}
+function drawVis(){const B=$('#vlB');if(!B||!VDATA)return;const now=Date.now(),L=VDATA,inside=L.filter(v=>v.status==='In'),out=L.filter(v=>v.status!=='In'),over=inside.filter(v=>v.until&&now>v.until);
+ const t0=new Date();t0.setHours(0,0,0,0);const today=L.filter(v=>v.at>=t0.getTime()),done=out.filter(v=>v.out);
+ const avg=done.length?done.reduce((a,v)=>a+(v.out-v.at),0)/done.length:0,veh=inside.filter(v=>v.by&&v.by!=='walk');
+ const cnt=(arr,k)=>arr.reduce((o,v)=>(o[v[k]]=(o[v[k]]||0)+1,o),{});
+ const hours={};today.forEach(v=>{const h=new Date(v.at).getHours();hours[h]=(hours[h]||0)+1});const hmx=Math.max(1,...Object.values(hours));
+ const tile=(lbl,val,col,id)=>`<button class="ctx" ${id?`data-vt="${id}"`:''} style="margin:0;text-align:left;border:${VTAB===id?'2px solid #1a73e8':'1px solid transparent'}"><div class="muted" style="font-size:12px">${lbl}</div><div class="big" style="font-size:26px;color:${col||'inherit'}">${val}</div></button>`;
+ const q=VQ2.toLowerCase(),list=(VTAB==='in'?inside:VTAB==='over'?over:VTAB==='out'?out:L).filter(v=>!q||[v.name,v.comp,v.host,v.mob,v.vno,v.pass,v.from].join(' ').toLowerCase().includes(q));
+ B.innerHTML=`<div class="g2" style="gap:8px">${tile('Inside now',inside.length+(inside.some(v=>v.persons)?` <small style="font-size:13px">(${inside.reduce((a,v)=>a+1+(+v.persons||0),0)} people)</small>`:''),'#1a73e8','in')}${tile('Overstayed',over.length,over.length?'#c5221f':'#188038','over')}
+  ${tile('Arrived today',today.length,'','all')}${tile('Left today',out.length,'','out')}</div>
+ <div class="muted" style="margin:8px 0">Vehicles inside: ${veh.length?Object.entries(cnt(veh,'by')).map(([k,n])=>BYI[k]+' '+n).join(' · '):'none'} · Average visit: ${avg?dur(avg):'—'} · updated ${fmtT(now)}</div>
+ <div class="row" style="gap:6px;flex-wrap:wrap"><button class="primary" id="vlScan">📷 Scan pass</button><button class="ghost" id="vlCsv">⬇ Today's register (CSV)</button><button class="ghost" id="vlRef">↻ Refresh</button></div>
+ <input id="vlQ" placeholder="Search name, company, vehicle, pass…" value="${esc(VQ2)}" style="width:100%;margin:8px 0">
+ <h3 style="margin:6px 0">${({in:'Inside now',over:'Overstayed — past expected time',out:'Left today',all:'Everyone today'})[VTAB]} (${list.length})</h3>
+ ${list.map(v=>{const isIn=v.status==='In',ov=isIn&&v.until&&now>v.until;return`<div class="cal" style="${ov?'background:#fce8e6;border-radius:10px':''}"><span class="dot" style="background:${!isIn?'#9aa0a6':ov?'#c5221f':'#1a73e8'}">${BYI[v.by]||'🪪'}</span><div style="flex:1;min-width:0">
+   <b>${esc(v.name)}</b> · ${esc(v.comp)}${v.from?` <span class="muted">(${esc(v.from)})</span>`:''}
+   <div class="muted" style="font-size:12px">${esc(v.pass)} · in ${fmtT(v.at)} · ${isIn?'inside '+dur(now-v.at)+(ov?' · ⚠ '+dur(now-v.until)+' over':' · till '+fmtT(v.until)):'out '+fmtT(v.out)+' · '+dur(v.out-v.at)+(v.outBy?' · '+esc(v.outBy):'')}<br>
+   ${esc(v.purpose)} · meeting <b>${esc(v.host)}</b> (${esc(v.hdept)}) · ${esc(v.destN||'')}${v.vno?' · '+esc(v.vno):''}${+v.persons?' · +'+v.persons+' with them':''}${v.idt?' · ID: '+esc(v.idt):''}</div>
+   <div class="row" style="margin-top:4px;gap:6px;flex-wrap:wrap"><a class="ghost" href="tel:${esc(v.mob)}" style="padding:6px 10px;border-radius:16px;text-decoration:none">📞 Visitor</a>${v.hmob?`<a class="ghost" href="tel:${esc(v.hmob)}" style="padding:6px 10px;border-radius:16px;text-decoration:none">📞 Host</a>`:''}
+   ${isIn?`<button class="ghost" data-vx="${esc(v.pass)}">+1 h</button><button class="danger" data-vo="${esc(v.pass)}">Check out</button>`:''}</div></div></div>`}).join('')||'<p>Nobody in this list.</p>'}
+ ${VTAB==='all'||VTAB==='out'?'':`<div class="g2" style="gap:8px;margin-top:8px">${bars('Inside by purpose',cnt(inside,'purpose'))}${bars('Inside by department visited',cnt(inside,'hdept'))}</div>${bars('Inside by destination',cnt(inside,'destN'))}`}
+ ${Object.keys(hours).length?`<div class="ctx"><b>Arrivals today by hour</b><div style="display:flex;align-items:flex-end;gap:3px;height:70px;margin-top:6px">${Array.from({length:24},(_,h)=>`<div title="${h}:00 — ${hours[h]||0}" style="flex:1;background:${hours[h]?'#1a73e8':'#e8eaed'};height:${hours[h]?Math.max(8,hours[h]/hmx*64):3}px;border-radius:3px 3px 0 0"></div>`).join('')}</div><div class="row between muted" style="font-size:11px"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div></div>`:''}
+ <p class="muted" style="font-size:12px">Full register: Google Sheet → “Visitors”. Refreshes every minute.</p>`;
+ B.querySelectorAll('[data-vt]').forEach(b=>b.onclick=()=>{VTAB=b.dataset.vt;drawVis()});
+ $('#vlQ').oninput=e=>{VQ2=e.target.value;const pos=e.target.selectionStart;drawVis();const i=$('#vlQ');i.focus();i.setSelectionRange(pos,pos)};
+ $('#vlRef').onclick=visList;$('#vlScan').onclick=scanPass;
+ $('#vlCsv').onclick=()=>{const H=['Pass no','Time in','Name','Mobile','Company','Coming from','Purpose','Person to meet','Department','Host mobile','Destination','Coming by','Vehicle no','People with','ID shown','Expected out','Status','Time out','Checked out by','Duration (min)'];
+  const f=t=>t?new Date(t).toLocaleString():'',rows=L.map(v=>[v.pass,f(v.at),v.name,v.mob,v.comp,v.from,v.purpose,v.host,v.hdept,v.hmob,v.destN,v.by,v.vno,v.persons,v.idt,f(v.until),v.status,f(v.out),v.outBy,Math.round(((v.out||Date.now())-v.at)/60000)]);
+  const csv=[H,...rows].map(r=>r.map(x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const name=`Visitors_${CUR.code}_${new Date().toISOString().slice(0,10)}.csv`,blob=new Blob(['\ufeff'+csv],{type:'text/csv'});
+  if(window.claude&&claude.use){claude.use('downloads').then(d=>{if(!d)throw 0;return d.save({filename:name,data:blob})}).then(()=>toast('Saved '+name),()=>toast('Download not allowed here'))}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}};
+ B.querySelectorAll('[data-vx]').forEach(b=>b.onclick=async()=>{const x=await livePost(Object.assign({a:'vext',pass:b.dataset.vx,hours:1},vAuth())).catch(()=>({}));toast(x.ok?'Extended by 1 hour':x.err||'Not saved — update Code.gs');visList()});
+ B.querySelectorAll('[data-vo]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again';return}const x=await livePost(Object.assign({a:'vout',pass:b.dataset.vo,plant:CUR.id},vAuth())).catch(()=>({}));toast(x.ok?'Checked out':x.err||'Not saved');visList()})}
+/* gate: scan a visitor's QR pass with the camera (or type the pass number) */
+async function scanPass(){const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:70;background:#000d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px';
+ ov.innerHTML=`<b style="font-size:18px">📷 Point the camera at the visitor’s pass QR</b><video id="scV" playsinline muted style="width:min(90vw,420px);border-radius:16px;background:#222"></video>
+  <div style="display:flex;gap:8px;width:min(90vw,420px)"><input id="scT" placeholder="…or type pass no. e.g. VGU-261224-007" style="flex:1"><button class="primary" id="scGo">Find</button></div><button class="ghost" id="scX" style="color:#fff">Close</button>`;
+ document.body.appendChild(ov);let stream=null,stop=false;const close=()=>{stop=true;try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}ov.remove()};
+ const found=txt=>{const pass=String(txt||'').split('|')[0].trim().toUpperCase();if(!pass)return;close();const v=(VDATA||[]).find(x=>x.pass.toUpperCase()===pass);
+  if(!v){toast('Pass '+pass+' not found in today’s list');return}VTAB=v.status==='In'?'in':'all';VQ2=v.pass;drawVis();toast(v.status==='In'?`✔ ${v.name} — valid pass, inside since ${fmtT(v.at)}`:`${v.name} already checked out at ${fmtT(v.out)}`)};
+ $('#scX').onclick=close;$('#scGo').onclick=()=>found($('#scT').value);
+ if(!('BarcodeDetector' in window)){$('#scV').replaceWith(Object.assign(document.createElement('p'),{textContent:'This browser cannot scan QR codes — type the pass number instead (Chrome on Android can scan).'}));return}
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const vid=$('#scV');vid.srcObject=stream;await vid.play();const det=new BarcodeDetector({formats:['qr_code']});
+  const loop=async()=>{if(stop)return;try{const c=await det.detect(vid);if(c.length){buzz(80);found(c[0].rawValue);return}}catch(e){}setTimeout(loop,250)};loop()}
+ catch(e){$('#scV').replaceWith(Object.assign(document.createElement('p'),{textContent:'Camera not available ('+e.message+') — type the pass number.'}))}}
+function maybeInd(){const c=indCfg();if(!c.on||isAdmin()||nav.run||indDone()||emgFor()||!$('#reg').classList.contains('hidden'))return;if(c.freq==='always'&&INDSEEN)return;openInd(true)}
 function vidEmbed(u){u=(u||'').trim();if(!u)return'';let m;
  if((m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([\w-]{6,})/)))return`<iframe src="https://www.youtube-nocookie.com/embed/${m[1]}?rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Safety induction video"></iframe>`;
  if((m=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]{10,})/)))return`<iframe src="https://drive.google.com/file/d/${m[1]}/preview" allow="autoplay; fullscreen" allowfullscreen title="Safety induction video"></iframe>`;
@@ -1568,6 +1724,9 @@ function allocScreen(){state='alloc';sheet.classList.remove('ed');setChrome(fals
    if(!r.ok){toast(r.err||'Not saved — check internet');if(/PIN/.test(r.err||''))DEPT=null;allocScreen();return}
    await liveSync(true);toast(`✔ ${pr.n} → ${o.n} — sent to every phone`);allocScreen()}
   else{pr.to=o.id;saveMap();toast(`${pr.n} → ${o.n} saved here — ☁ Publish to send it to everyone`);allocScreen()}})}
+async function loadRollVis(){const au=ctlAuth();if(!au)return;const r=await livePost(Object.assign({a:'vlist',plant:CUR.id},au)).catch(()=>null);const box=$('#ecRoll');if(!box||!r||!r.ok)return;
+ const safeNames=new Set([...box.querySelectorAll('.cal b')].map(b=>b.textContent.trim().toLowerCase()));const miss=r.list.filter(v=>!safeNames.has(v.name.trim().toLowerCase()));
+ const d=document.createElement('div');d.className='ctx';d.style.marginTop='8px';d.innerHTML=`<b>🪪 Registered visitors inside: ${r.list.length}</b>${miss.length?`<div class="muted">Not yet reported (${miss.length}):</div>${miss.map(v=>`<div>• ${esc(v.name)} · ${esc(v.comp)} · meeting ${esc(v.host)} · <a href="tel:${esc(v.mob)}">📞 ${esc(v.mob)}</a></div>`).join('')}`:'<div class="green">All registered visitors have reported.</div>'}`;box.appendChild(d)}
 function emgEntry(){if(!LIVE.url){toast('Connect the live service first (Admin → Live)');return}if(isCtl())return emgControl();
  state='elogin';sheet.classList.remove('ed');
  sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0;color:#c5221f">🚨 Emergency declaration</h2><button class="iconbtn" id="elX" aria-label="Close">✕</button></div>
@@ -1657,11 +1816,11 @@ function emgControl(){if(state!=='ectl'&&state!=='ezpick')ED={type:'',plants:'th
 async function loadRoll(){const box=$('#ecRoll');if(!box)return;const r=await livePost(Object.assign({a:'emgroll'},ctlAuth())).catch(()=>null);if(!r||!r.ok){box.textContent='Roll call not available';return}
  const safe=r.list.filter(x=>x.status==='Safe'),mov=r.list.filter(x=>x.status!=='Safe');
  box.innerHTML=`<div class="g2"><div class="ctx" style="margin:0"><div class="muted">Safe</div><div class="big green">${safe.length}</div></div><div class="ctx" style="margin:0"><div class="muted">Moving</div><div class="big" style="color:#e37400">${mov.length}</div></div></div>
-  ${r.list.map(x=>`<div class="cal"><span class="dot" style="background:${x.status==='Safe'?'#188038':'#e37400'}">${x.status==='Safe'?'✅':'🚶'}</span><div><b>${esc(x.name||'(no name)')}</b><div class="muted">${esc(x.status)} · ${esc(x.place)} · ${esc(x.plant)} · ${fmtT(x.time)}</div></div></div>`).join('')}`}
+  ${r.list.map(x=>`<div class="cal"><span class="dot" style="background:${x.status==='Safe'?'#188038':'#e37400'}">${x.status==='Safe'?'✅':'🚶'}</span><div><b>${esc(x.name||'(no name)')}</b><div class="muted">${esc(x.status)} · ${esc(x.place)} · ${esc(x.plant)} · ${fmtT(x.time)}</div></div></div>`).join('')}`;loadRollVis()}
 
 /* ===================== START ===================== */
 addEventListener('resize',resize);
-VW=innerWidth;VH=innerHeight;svg.setAttribute('viewBox',`0 0 ${VW} ${VH}`);setRoleUI();{const g=P(fromId);if(fromManual&&g&&/gate/i.test(g.n))welcome(g)}home();liveBoot();setTimeout(()=>maybeInd(),500);
+VW=innerWidth;VH=innerHeight;svg.setAttribute('viewBox',`0 0 ${VW} ${VH}`);setRoleUI();{const g=P(fromId);if(fromManual&&g&&/gate/i.test(g.n))welcome(g)}home();liveBoot();setTimeout(()=>startupReg(),500);
 }
 </script>
 </body>
