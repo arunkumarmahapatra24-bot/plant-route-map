@@ -1,7 +1,7 @@
 /* Plant Route Navigator — offline support.
    Pages and the map open without signal; when online, the newest version is fetched in the background
    and used the next time the app opens. Live service calls (Google Apps Script) are never cached. */
-const CACHE = 'prn-v35';
+const CACHE = 'prn-v39';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'];
 self.addEventListener('install', e => {
