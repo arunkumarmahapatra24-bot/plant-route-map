@@ -101,6 +101,8 @@ h2{font-size:19px;margin:4px 0 8px}h3{font-size:16px;margin:14px 0 6px}
 #emgA .eh b{display:block;font-size:28px;line-height:1.15}#emgA .ebody{padding:0 16px}
 #emgA ol{padding-left:22px;font-size:17px;line-height:1.5}#emgA .ap{background:#e6f4ea;border-radius:14px;padding:12px;margin:12px 0}
 @keyframes eflash{50%{background:#8c1d18}}
+#pubBar{position:fixed;left:8px;right:8px;z-index:26;border-radius:12px;min-height:40px;background:#fef7e0;color:#8a4b00;border:2px solid #f9ab00;font-weight:700;font-size:14px;box-shadow:0 2px 8px #0002}
+@media (min-width:900px){body.side #pubBar{right:auto;width:400px;left:12px}}
 #emgBar{position:fixed;top:0;left:0;right:0;z-index:60;border-radius:0;min-height:40px;background:#c5221f;color:#fff;font-weight:800;font-size:15px;animation:eflash 1s steps(2) infinite}
 body.emgon #top{top:40px}body.emgon #banner{top:48px}
 #ind{position:fixed;inset:0;z-index:50;background:#fff;overflow:auto;padding:0 16px 24px}
@@ -150,6 +152,7 @@ body.emgon #top{top:40px}body.emgon #banner{top:48px}
 
 <div id="emgA" class="hidden" role="alertdialog" aria-modal="true" aria-label="Emergency"></div>
 <button id="emgBar" class="hidden"></button>
+<button id="pubBar" class="hidden"></button>
 <div id="ind" class="hidden" role="dialog" aria-modal="true" aria-label="Safety induction"></div>
 <div id="poster" class="hidden"></div>
 <div id="toast"></div>
@@ -343,9 +346,10 @@ function blocks(){const E=liveEdges(),LR=liveR(),Z0=emgZone(),key=(Z0?JSON.strin
  LR.forEach(x=>{if(x.e&&(x.kind==='drive'||x.kind==='all'))m.set(x.e,m.get(x.e)==='all'||x.kind==='all'?'all':'drive')});
  const t=new Set(LR.filter(x=>x.e&&x.kind==='truck').map(x=>x.e));
  const Z=emgZone();if(Z)E.forEach(e=>{if(RT(e.t).r&&projSeg(Z.c,N(e.a),N(e.b)).d<Z.r)m.set(e,'all')});
- BLK={m,pts,t};BLKkey=key+(Z?JSON.stringify(Z):'');return BLK}
+ const w=new Set(LR.filter(x=>x.e&&(x.kind==='walk'||x.kind==='all')).map(x=>x.e));
+ BLK={m,pts,t,w};BLKkey=key+(Z?JSON.stringify(Z):'');return BLK}
 const routable=(e,mode)=>{const r=RT(e.t).r;if(!r||e.cl)return false;const b=blocks().m.get(e);if(b==='all')return false;
- if(mode==='walk')return true;if(r!=='drive'||e.nv||b==='drive')return false;
+ if(mode==='walk')return !blocks().w.has(e);if(r!=='drive'||e.nv||b==='drive')return false;
  if(e.ban&&e.ban.includes(CFG.veh))return false;if(CFG.veh==='truck'&&blocks().t.has(e))return false;return true};
 function adjacency(mode){const A={};for(const k in MAP.nodes)A[k]=[];
  liveEdges().forEach(e=>{if(!routable(e,mode))return;const d=dist(N(e.a),N(e.b)),r=e.n||'the road';A[e.a].push({to:e.b,d,r});if(!(e.o&&mode==='drive'))A[e.b].push({to:e.a,d,r})});return A}
@@ -355,10 +359,14 @@ function dijkstra(s,t,mode){const ADJ=adjacency(mode);if(!ADJ[s]||!ADJ[t])return
  const path=[t],roads=[];let c=t;while(c!==s){if(!prev[c])return null;roads.unshift(prev[c].r);c=prev[c].u;path.unshift(c)}return{path,roads}}
 const ang=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 let OPT={},OPK=null;
-const optOf=p=>p&&p.opts&&p.opts.length?(p.opts.find(o=>o.id===OPT[p.id])||(p.opts.length===1?p.opts[0]:null)):null;
+const prodTo=(p,pr)=>{const a=((LIVE.assign||{})[CUR.id]||{})[p.id]||{};const t=a[pr.id]||pr.to;return p.opts.find(o=>o.id===t)||null};
+const optOf=p=>{if(!p||!p.opts||!p.opts.length)return null;
+ if(p.prods&&p.prods.length){const pr=p.prods.find(x=>x.id===OPT[p.id])||(p.prods.length===1?p.prods[0]:null);if(!pr)return null;const o=prodTo(p,pr);return o?Object.assign({},o,{n:pr.n+' – '+o.n,i:pr.i||o.i,prod:pr.id}):null}
+ return p.opts.find(o=>o.id===OPT[p.id])||(p.opts.length===1?p.opts[0]:null)};
+const choices=p=>p.prods&&p.prods.length?p.prods.map(pr=>{const o=prodTo(p,pr);return{id:pr.id,n:pr.n,i:pr.i,sub:o?o.n:'⚠ no loading point'}}):(p.opts||[]).map(o=>({id:o.id,n:o.n,i:o.i}));
 function makeRoute(fromNode,destId,startPt,mode=CFG.mode,startRoad,viaOver){
  const d0=P(destId);if(!d0)return null;const o=optOf(d0),stop=o&&N(o.node)?o.node:d0.node;if(!N(stop))return null;
- const dest=o?Object.assign({},d0,{n:d0.n+' – '+o.n,node:stop,opt:o.id}):d0;
+ const dest=o?Object.assign({},d0,{n:d0.n+' – '+o.n,node:stop,opt:o.id,prod:o.prod}):d0;
  const vias=(viaOver!=null?viaOver:(o&&o.via)||[]).filter(v=>N(v));
  const res={path:[fromNode],roads:[]};let cur=fromNode;
  for(const t of [...vias,stop]){if(t===cur)continue;const q=dijkstra(cur,t,mode);if(!q)return null;res.path.push(...q.path.slice(1));res.roads.push(...q.roads);cur=t}
@@ -377,7 +385,7 @@ function makeRoute(fromNode,destId,startPt,mode=CFG.mode,startRoad,viaOver){
  steps.push({d:tot,type:'arrive',side:cross>=0?'R':'L'});
  const r={dest,segs,total:tot,steps,pts:[segs[0].a,...segs.map(s=>s.b)],nodes:res.path};
  r.warn=MAP.signs.filter(s=>s.say).map(s=>{const q=snap(r,s.pt);return q.off<32?{d:q.d,s}:null}).filter(Boolean);
- liveR().filter(x=>x.kind==='caution').forEach(x=>{const q=snap(r,x.p);if(q.off<32)r.warn.push({d:q.d,s:{st:'tri',x:'🚧',n:'Caution: '+x.r.reason,say:'Caution ahead. '+x.r.reason}})});r.warn.sort((a,b)=>a.d-b.d);
+ liveR().filter(x=>x.kind==='caution'||(/^note/.test(x.kind)&&audOk(x.kind,mode))).forEach(x=>{const q=snap(r,x.p);if(q.off<32)r.warn.push({d:q.d,s:x.kind==='caution'?{st:'tri',x:'🚧',n:'Caution: '+x.r.reason,say:'Caution ahead. '+x.r.reason}:{st:'tri',x:'📢',n:x.r.reason,say:x.r.reason}})});r.warn.sort((a,b)=>a.d-b.d);
  r.poi=routePois(r,mode,fromNode);
  let pd=0;r.viaIds=vias;r.viaD=vias.map(v=>{let b={off:1e9,d:pd};r.segs.forEach(sg=>{if(sg.s+sg.len<pd)return;const q=projSeg(N(v),sg.a,sg.b),d=sg.s+q.t*sg.len;if(d>=pd-.5&&q.d<b.off-.01)b={off:q.d,d}});pd=b.d;return b.d});
  return r}
@@ -387,6 +395,10 @@ function posAt(r,d){d=Math.max(0,Math.min(r.total,d));for(let i=0;i<r.segs.lengt
 function snap(r,p){let best={off:1e9,d:0};r.segs.forEach(s=>{const q=projSeg(p,s.a,s.b);if(q.d<best.off)best={off:q.d,d:s.s+q.t*s.len}});return best}
 
 /* ===================== GPS CALIBRATION ===================== */
+/* reads 17.5029, 82.7742 · 17°30'10.5"N 82°46'27.1"E · google.com/maps/...@17.5,82.7 or ?q=17.5,82.7 */
+function parseLL(t){t=String(t||'').trim();let m=t.match(/(\d{1,3})°\s*(\d{1,2})['′]\s*([\d.]+)["″]?\s*([NS])[,\s]+(\d{1,3})°\s*(\d{1,2})['′]\s*([\d.]+)["″]?\s*([EW])/i);
+ if(m){const la=(+m[1]+m[2]/60+m[3]/3600)*(/S/i.test(m[4])?-1:1),lo=(+m[5]+m[6]/60+m[7]/3600)*(/W/i.test(m[8])?-1:1);return[la,lo]}
+ m=t.match(/(-?\d{1,2}\.\d+)\s*[, ]\s*(-?\d{1,3}\.\d+)/);if(m){const la=+m[1],lo=+m[2];if(Math.abs(la)<=90&&Math.abs(lo)<=180)return[la,lo]}return null}
 function calibrate(){const ids=Object.keys(MAP.g).filter(id=>P(id)&&N(P(id).node));if(ids.length<2){CAL=null;return}
  const lat0=ids.reduce((s,i)=>s+MAP.g[i][0],0)/ids.length,lng0=ids.reduce((s,i)=>s+MAP.g[i][1],0)/ids.length,k=Math.cos(lat0*Math.PI/180);
  const W=ids.map(i=>[(MAP.g[i][1]-lng0)*k*111320,-(MAP.g[i][0]-lat0)*110540]),M=ids.map(i=>N(P(i).node));
@@ -439,7 +451,7 @@ function buildWorld(){sideMode();const ed=state==='edit',E=liveEdges(),see=MAP.b
  <g opacity="${see?.55:1}">${layer(0)}${layer(1)}${layer(2)}${arrows}</g>
  ${(()=>{const Z=emgZone();return Z?`<circle cx="${Z.c[0]}" cy="${Z.c[1]}" r="${Z.r}" fill="#d93025" fill-opacity=".22" stroke="#d93025" stroke-width="3" stroke-dasharray="8 5"/><text x="${Z.c[0]}" y="${Z.c[1]+6}" font-size="18" text-anchor="middle">⚠️</text>`:''})()}
  ${state==='ectl'&&ED.zone?`<circle cx="${ED.zone[0]}" cy="${ED.zone[1]}" r="${ED.m/MPU()}" fill="#d93025" fill-opacity=".15" stroke="#d93025" stroke-width="2" stroke-dasharray="4 4"/>`:''}
- <g>${liveR().map(x=>{const c=KCOL[x.kind]||'#f9a825';return(x.e?ln(N(x.e.a),N(x.e.b),`stroke="${c}" stroke-width="7" stroke-dasharray="8 6" opacity=".9"`):'')+`<g class="rx" transform="translate(${x.p[0]} ${x.p[1]})"><circle r="11" fill="${c}" stroke="#fff" stroke-width="2.5"/><text y="4.5" font-size="12" text-anchor="middle">🚧</text></g>`}).join('')}
+ <g>${liveR().map(x=>{const c=KCOL[x.kind]||'#f9a825',note=/^note/.test(x.kind);return(x.e&&!note?ln(N(x.e.a),N(x.e.b),`stroke="${c}" stroke-width="7" stroke-dasharray="8 6" opacity=".9"`):'')+`<g class="rx" transform="translate(${x.p[0]} ${x.p[1]})"><circle r="11" fill="${c}" stroke="#fff" stroke-width="2.5"/><text y="4.5" font-size="12" text-anchor="middle">${note?'📢':x.kind==='walk'?'🚶':'🚧'}</text></g>`}).join('')}
  ${state==='restrict'?RSEL.map(i=>MAP.edges[i]?ln(N(MAP.edges[i].a),N(MAP.edges[i].b),'stroke="#fbbc04" stroke-width="14" stroke-linecap="round" opacity=".85"'):'').join(''):''}
  ${blocks().pts.map(b=>`<g transform="translate(${b.x[0]} ${b.x[1]})"><circle r="9" fill="${b.lv==='all'?'#212121':'#c62828'}" stroke="#fff" stroke-width="2"/><path d="M-4 -4 4 4M4 -4 -4 4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>`).join('')}
  ${E.filter(e=>e.ban&&e.ban.length&&!e.cl&&!e.nv).map(e=>{const A=N(e.a),B=N(e.b);return`<g transform="translate(${(A[0]+B[0])/2} ${(A[1]+B[1])/2})"><circle r="9" fill="#fff" stroke="#6a1b9a" stroke-width="2.5"/><text y="4" font-size="9" text-anchor="middle">${e.ban.map(v=>({truck:'🚛',car:'🚗',bike:'🏍️'})[v]).join('')}</text><line x1="-6" y1="-6" x2="6" y2="6" stroke="#6a1b9a" stroke-width="2"/></g>`}).join('')}
@@ -490,7 +502,8 @@ function viewArea(){const top=$('#top').classList.contains('hidden')?0:$('#top')
 function fit(x1,y1,x2,y2,pad=40){const a=viewArea();const w=Math.max(40,x2-x1),h=Math.max(40,y2-y1);
  cam.z=Math.max(.05,Math.min((VW-a.left-2*pad)/w,(a.bot-a.top-2*pad)/h,3));cam.x=(x1+x2)/2;cam.y=(y1+y2)/2;cam.rot=0;cam.sx=a.left+(VW-a.left)/2;cam.sy=(a.top+a.bot)/2;apply()}
 const fitAll=()=>fit(0,0,MAP.w,MAP.h,12);
-function layoutFloat(){sideMode();{const f=$('#emgFab');if(f){const show=!DB.kiosk&&!!LIVE.url&&(isAdmin()||!!DEPT)&&!nav.run&&state!=='edit';f.classList.toggle('hidden',!show);f.classList.toggle('act',!!(LIVE.emg&&LIVE.emg.active))}}const a=viewArea(),nm=document.body.classList.contains('navm'),sb=document.body.classList.contains('side')&&nm?$('#sheet').offsetHeight+12:0;$('#fabs').style.bottom=(VH-a.bot+12)+'px';$('#speed').style.bottom=(VH-a.bot+12+sb)+'px';$('#speed').style.left=(a.left+10)+'px'}
+function layoutFloat(){sideMode();{const b=$('#pubBar');if(b){const show=isAdmin()&&!!LIVE.url&&!!DB.dirty&&!nav.run&&!$('#top').classList.contains('hidden');b.classList.toggle('hidden',!show);
+  if(show){b.style.top=($('#top').offsetHeight+8+TOPX())+'px';b.textContent=`⚠ Map changes NOT published — visitors still use the map of ${DB.livever?fmtT(DB.livever):'the first install'} · tap to ☁ Publish`}}}{const f=$('#emgFab');if(f){const show=!DB.kiosk&&!!LIVE.url&&(isAdmin()||!!DEPT)&&!nav.run&&state!=='edit';f.classList.toggle('hidden',!show);f.classList.toggle('act',!!(LIVE.emg&&LIVE.emg.active))}}const a=viewArea(),nm=document.body.classList.contains('navm'),sb=document.body.classList.contains('side')&&nm?$('#sheet').offsetHeight+12:0;$('#fabs').style.bottom=(VH-a.bot+12)+'px';$('#speed').style.bottom=(VH-a.bot+12+sb)+'px';$('#speed').style.left=(a.left+10)+'px'}
 function resize(){VW=innerWidth;VH=innerHeight;svg.setAttribute('viewBox',`0 0 ${VW} ${VH}`);layoutFloat();if(state==='nav')return;if(state==='edit'){const a=viewArea();cam.sx=a.left+(VW-a.left)/2;apply()}else if(nav.route)fitRoute();else fitAll()}
 function toWorld(x,y){const r=-cam.rot*Math.PI/180,u=(x-cam.sx)/cam.z,v=(y-cam.sy)/cam.z;return[cam.x+u*Math.cos(r)-v*Math.sin(r),cam.y+u*Math.sin(r)+v*Math.cos(r)]}
 
@@ -594,7 +607,7 @@ function hero(){const g=gmaps();return`<div class="hero">${CUR.photo?`<img src="
 
 function home(){state='home';sel=null;nav.route=null;OPT={};sheet.classList.remove('ed');setChrome(false);buildWorld();
  const vis=MAP.places.filter(p=>!p.hide);if(fromId==='__gps'&&!(GPS&&GPS.m))fromId=null;if(fromId!=='__gps'&&!P(fromId))fromId=(P(MAP.start)||vis[0]||{}).id;if(gpsOK())ensureWatch();
- sheet.innerHTML=`<div class="handle"></div>${emgCard()}${welcomeCard()}${hero()}`+(vis.length?`<h2 style="margin-top:10px">Where do you want to go?</h2>
+ sheet.innerHTML=`<div class="handle"></div>${emgCard()}${noticeCard()}${welcomeCard()}${hero()}`+(vis.length?`<h2 style="margin-top:10px">Where do you want to go?</h2>
  <div class="lbl">Travelling by</div>${modeBar()}
  <div class="lbl">You are at</div><select id="fromSel">${gpsOK()?`<option value="__gps" ${fromId==='__gps'?'selected':''}>📍 My current location (GPS)</option>`:''}${vis.map(p=>`<option value="${esc(p.id)}" ${p.id===fromId?'selected':''}>${esc(p.i)} ${esc(p.n)}</option>`).join('')}</select>${fromId==='__gps'?`<div class="muted" id="gpsTxt" style="margin-top:4px">${gpsText()}</div>`:''}
  ${emgOn()?`<button class="ghost" id="emgChip" style="width:100%;margin-top:10px;background:#fce8e6;color:#c5221f;font-weight:700">🆘 Emergency numbers & assembly point</button>`:''}
@@ -616,11 +629,11 @@ $('#plantBtn').onclick=()=>{if(state==='nav')return;state==='plants'?home():plan
 
 function chooseOpt(id){const p=P(id);state='opt';sel=id;nav.route=null;buildWorld();
  sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">${placeIcon(p)} ${esc(p.n)}</h2><button class="iconbtn" id="back" aria-label="Back">✕</button></div>
- <p style="font-size:17px;font-weight:600;margin:10px 0">What are you going for?</p>
- <div class="g2">${p.opts.map(o=>`<button class="dest" data-o="${esc(o.id)}" style="min-height:64px"><span class="dot" style="background:${esc(p.c)}">${esc(o.i||p.i||'📍')}</span><span>${esc(o.n)}</span></button>`).join('')}</div>`;
+ <p style="font-size:17px;font-weight:600;margin:10px 0">${p.prods&&p.prods.length?'Which product are you loading / unloading?':'What are you going for?'}</p>
+ <div class="g2">${choices(p).map(o=>`<button class="dest" data-o="${esc(o.id)}" style="min-height:64px"><span class="dot" style="background:${esc(p.c)}">${esc(o.i||p.i||'📍')}</span><span>${esc(o.n)}${o.sub?`<br><small class="muted">${esc(o.sub)}</small>`:''}</span></button>`).join('')}</div>`;
  sheet.scrollTop=0;$('#back').onclick=home;sheet.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{OPT[id]=b.dataset.o;preview(id)});requestAnimationFrame(()=>{layoutFloat();fitAll()})}
 function preview(id){if(id===fromId){toast('You are already at '+P(id).n);return}
- {const p0=P(id);if(p0&&p0.opts&&p0.opts.length>1&&!p0.opts.some(o=>o.id===OPT[id]))return chooseOpt(id)}
+ {const p0=P(id);if(p0&&p0.opts&&p0.opts.length){const C=choices(p0);if(C.length>1&&!C.some(o=>o.id===OPT[id]))return chooseOpt(id)}}
  let r=routeFrom(id);if(!r){if(CFG.mode==='drive'&&routeFrom(id,'walk')){toast('Only reachable on foot — switched to Walk');CFG.mode='walk';saveCfg();return preview(id)}toast('No route found — check the map');return}
  state='preview';sel=id;nav.route=r;drawRoute(r);
  const m=r.total*MPU(),p=r.dest;let prevD=0;
@@ -629,7 +642,7 @@ function preview(id){if(id===fromId){toast('You are already at '+P(id).n);return
  sheet.innerHTML=`<div class="handle"></div>
  <div class="row between"><h2 style="margin:0">${placeIcon(p)} ${esc(p.n)}</h2><button class="iconbtn" id="back" aria-label="Back">✕</button></div>
  <div class="muted">From ${esc(fromLabel())}</div>
- ${P(id).opts&&P(id).opts.length>1?`<button class="ghost" id="chOpt" style="margin-top:6px">🔁 Change: ${esc(optOf(P(id)).n)}</button>`:''}
+ ${P(id).opts&&choices(P(id)).length>1?`<button class="ghost" id="chOpt" style="margin-top:6px">🔁 Change: ${esc(optOf(P(id)).n)}</button>`:''}
  <div class="row" style="margin:8px 0"><span class="big green">${mins(m)} min</span><span class="muted">(${fmtM(m)})</span></div>
  ${modeBar(id)}
  ${gpsOK()?`<button class="go" id="startGps" style="width:100%;margin-top:12px;font-size:17px;min-height:52px">📍 Start navigation (GPS)</button>
@@ -651,7 +664,7 @@ async function startNav(gps){const r=nav.route;if(!r)return;
  Object.assign(nav,{dist:0,said:new Set(['0n']),run:true,gps,off:0,wrongN:0,cool:{},last2:null,sim:{mode:'route'},last:performance.now()});follow=true;state='nav';
  
  logEv('start',{from:fromLabel(),to:r.dest.n,dist:Math.round(r.total*MPU()),gps});addHist(r.dest.id);
- const m=r.total*MPU(),t0=Date.now();hush();if(vStyle()==='ann'){speak(T().start(r.dest.n,roundM(m),mins(m)),{p:2,big:true,norep:true});speak(stepText(r.steps[0],r),{p:2})}else{speak(stepText(r.steps[0],r),{p:2});speak(T().start(r.dest.n,roundM(m),mins(m)),{p:1,ok:()=>nav.run&&Date.now()-t0<20000})}
+ const m=r.total*MPU(),t0=Date.now();hush();if(vStyle()==='ann'){liveNotices(CFG.mode).forEach(n=>speak(n.reason,{p:1}));speak(T().start(r.dest.n,roundM(m),mins(m)),{p:2,big:true,norep:true});speak(stepText(r.steps[0],r),{p:2})}else{speak(stepText(r.steps[0],r),{p:2});speak(T().start(r.dest.n,roundM(m),mins(m)),{p:1,ok:()=>nav.run&&Date.now()-t0<20000});liveNotices(CFG.mode).forEach(n=>speak(n.reason,{p:1,ok:()=>nav.run&&Date.now()-t0<60000}))}
  setChrome(true);drawRoute(r);const me=$('#me');me.classList.remove('hidden');
  me.innerHTML=`<circle r="26" fill="#1a73e8" opacity=".15"/><circle r="15" fill="#fff"/><path d="M0 -13 10 10 0 5 -10 10z" fill="#1a73e8"/>`;
  sheet.innerHTML=`<div class="row between" style="padding-top:6px"><div><div class="big green" id="nEta"></div><div class="muted" id="nRem"></div></div>
@@ -766,7 +779,9 @@ function editTap(w,h){
  if(tool==='road'){pushUndo();let id;const free=!RT(RS.t).r,onRoad=k=>MAP.edges.some(e=>RT(e.t).r&&(e.a===k||e.b===k));
   if(free){id=h&&h.k==='node'&&!onRoad(h.id)?h.id:addNode(w)} // pipe, rail, fence and barrier lines never join the roads
   else if(h&&h.k==='node')id=h.id;else if(h&&h.k==='edge'&&RT(MAP.edges[h.i].t).r)id=splitEdge(h.i,h.p);else id=addNode(w);
-  if(roadPrev&&roadPrev!==id&&N(roadPrev)&&!MAP.edges.some(e=>(e.a===roadPrev&&e.b===id)||(e.a===id&&e.b===roadPrev)))MAP.edges.push({a:roadPrev,b:id,n:RS.n.trim()||RT(RS.t).n,t:RS.t,o:RS.o?1:0});
+  if(roadPrev&&roadPrev!==id&&N(roadPrev)&&!MAP.edges.some(e=>(e.a===roadPrev&&e.b===id)||(e.a===id&&e.b===roadPrev))){MAP.edges.push({a:roadPrev,b:id,n:RS.n.trim()||RT(RS.t).n,t:RS.t,o:RS.o?1:0});
+   if(RT(RS.t).blk){const A=N(roadPrev),B=N(id),k=MAP.edges.filter(e=>RT(e.t).r&&segX(N(e.a),N(e.b),A,B)).length;
+    toast(k?`✔ This ${RS.t==='pipe'?'pipe line blocks vehicles':'barrier blocks everyone'} on ${k} road${k>1?'s':''}`:'⚠ This line does not cross any road — draw it from one side of the road to the other',4000)}}
   roadPrev=id;saveMap();buildWorld();renderEditor();return}
  if(tool==='place'){pushUndo();const id=uid('p'),pw=Math.round(90/Math.max(.6,Math.min(1.6,cam.z*1.6))),ph=Math.round(pw*.5);
   MAP.places.push({id,n:'New place '+(MAP.places.length+1),node:nearestRoad(w),r:[Math.round(w[0]-pw/2),Math.round(w[1]-ph/2),pw,ph],c:COLORS[MAP.places.length%COLORS.length],i:'🏭',sh:'rect'});
@@ -798,7 +813,11 @@ function renderEditor(){if(state!=='edit')return;
    <div class="row"><b style="background:#d81b60;color:#fff;border-radius:5px;padding:0 7px">${'ABCDEFGH'[i]||'?'}</b><input data-on="${i}" value="${esc(o.n)}" style="flex:1" maxlength="40" placeholder="e.g. OPC bulk loading"><input data-oi="${i}" value="${esc(o.i||'')}" style="width:56px" maxlength="4" placeholder="Icon" aria-label="Icon"><button class="iconbtn" data-od="${i}" aria-label="Delete">🗑</button></div>
    <div class="muted" style="margin:4px 0">Stop point: ${N(o.node)?'✔ set (pink '+('ABCDEFGH'[i]||'?')+')':'⚠ not set — uses the building’s own road point'} · Must go through: ${(o.via||[]).length?(o.via.length+' point(s), purple '+('ABCDEFGH'[i]||'?')+'1…'):'none (shortest road)'}</div>
    <div class="row"><button class="ghost" data-os="${i}">📍 Set stop point</button><button class="ghost" data-ov="${i}">➕ Must go through…</button>${(o.via||[]).length?`<button class="ghost" data-oc="${i}">Clear route points</button>`:''}<button class="ghost" data-op="${i}">👁 Show route</button></div></div>`).join('')}
-  <button class="primary" id="oAdd">➕ Add a stop point / product route</button></div>
+  <button class="primary" id="oAdd">➕ Add a stop point / product route</button>
+  ${(p.opts||[]).length?`<div style="margin-top:12px;border-top:1px solid #0002;padding-top:8px"><b>🔁 Products</b>
+   <p class="muted">Optional. Add products (OPC, PPC, PPC HD+, PSC…) when the loading point changes from time to time. Visitors choose the product; you choose the point here, or quickly any time in ☰ → 🔁 Silo / product allocation.</p>
+   ${(p.prods||[]).map((pr,i)=>`<div class="row" style="margin:6px 0"><input data-pn="${i}" value="${esc(pr.n)}" style="flex:1" maxlength="30" placeholder="e.g. OPC 53"><select data-pt="${i}">${p.opts.map(o=>`<option value="${esc(o.id)}" ${pr.to===o.id?'selected':''}>${esc(o.n)}</option>`).join('')}</select><button class="iconbtn" data-pd="${i}" aria-label="Delete product">🗑</button></div>`).join('')}
+   <button class="ghost" id="pAddPr">➕ Add product</button></div>`:''}</div>
   <div class="row"><button class="ghost" id="pAtt">Join to nearest road</button><button class="ghost" id="pStart">${MAP.start===p.id?'★ Default start':'Make default start'}</button><button class="danger" id="pDel">Delete</button></div>
   <p class="muted">Drag the building to move it. The dashed yellow line shows the road point the voice guides to.</p>`}
  else if(sel&&sel.k==='edge'&&MAP.edges[sel.i]){const e=MAP.edges[sel.i];
@@ -862,7 +881,7 @@ function on(id,ev,fn){const el=$('#'+id);if(el)el.addEventListener(ev,fn)}
 function bindEditor(){
  sheet.querySelectorAll('.tools button').forEach(b=>b.onclick=()=>{tool=b.dataset.t;sel=null;roadPrev=null;buildWorld();renderEditor()});
  sheet.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{sub=sub===b.dataset.s?'':b.dataset.s;renderEditor();if(sub)sheet.scrollTop=sheet.scrollHeight});
- on('eDone','click',()=>{saveMap();roadPrev=null;home();toast(LIVE.url?'Saved on this phone — use ☁ Publish so everyone gets it':'Map saved on this phone')});on('ePub','click',publishMap);
+ on('eDone','click',()=>{saveMap();roadPrev=null;home();if(LIVE.url&&DB.dirty){if(confirm('Publish these map changes now?\n\nUntil you publish, visitors keep using the old map (their routes will still use roads you blocked).'))publishMap();else toast('Saved on this phone only — tap the yellow bar to publish')}else toast('Map saved on this phone')});on('ePub','click',publishMap);
  on('eUndo','click',undo);on('eRedo','click',redo);on('xSel','click',()=>{sel=null;buildWorld();renderEditor()});
  sheet.querySelectorAll('#rType button').forEach(b=>b.onclick=()=>{RS.t=b.dataset.t;renderEditor()});
  on('rName','input',e=>RS.n=e.target.value);on('rOne','change',e=>RS.o=e.target.checked);
@@ -885,9 +904,13 @@ function bindEditor(){
   on('pStart','click',()=>{MAP.start=p.id;changed()});
   on('oAdd','click',()=>{pushUndo();p.opts=p.opts||[];p.opts.push({id:uid('o'),n:p.opts.length?'Point '+(p.opts.length+1):'Unloading point 1',node:p.node,via:[]});changed();setTimeout(()=>{const x=sheet.querySelectorAll('[data-on]');const l=x[x.length-1];if(l){l.focus();l.select()}},50)});
   on('oDone','click',()=>{OPK=null;renderEditor()});
+  on('pAddPr','click',()=>{pushUndo();p.prods=p.prods||[];const def=['OPC','PPC','PPC HD+','PSC','CC'].find(n=>!p.prods.some(x=>x.n===n))||'Product '+(p.prods.length+1);p.prods.push({id:uid('pr'),n:def,to:p.opts[0].id});changed()});
+  sheet.querySelectorAll('[data-pn]').forEach(x=>x.onchange=()=>{pushUndo();p.prods[+x.dataset.pn].n=x.value.trim()||'Product';saveMap()});
+  sheet.querySelectorAll('[data-pt]').forEach(x=>x.onchange=()=>{pushUndo();p.prods[+x.dataset.pt].to=x.value;saveMap()});
+  sheet.querySelectorAll('[data-pd]').forEach(x=>x.onclick=()=>{pushUndo();p.prods.splice(+x.dataset.pd,1);if(!p.prods.length)delete p.prods;changed()});
   sheet.querySelectorAll('[data-on]').forEach(x=>x.onchange=()=>{pushUndo();p.opts[+x.dataset.on].n=x.value.trim()||'Point';saveMap();renderEditor()});
   sheet.querySelectorAll('[data-oi]').forEach(x=>x.onchange=()=>{pushUndo();const v=x.value.trim();if(v)p.opts[+x.dataset.oi].i=v;else delete p.opts[+x.dataset.oi].i;saveMap()});
-  sheet.querySelectorAll('[data-od]').forEach(x=>x.onclick=()=>{pushUndo();p.opts.splice(+x.dataset.od,1);if(!p.opts.length)delete p.opts;OPK=null;changed()});
+  sheet.querySelectorAll('[data-od]').forEach(x=>x.onclick=()=>{pushUndo();const gone=p.opts.splice(+x.dataset.od,1)[0];if(!p.opts.length){delete p.opts;delete p.prods}else(p.prods||[]).forEach(pr=>{if(pr.to===gone.id)pr.to=p.opts[0].id});OPK=null;changed()});
   sheet.querySelectorAll('[data-os]').forEach(x=>x.onclick=()=>{OPK={pid:p.id,i:+x.dataset.os,what:'stop'};renderEditor()});
   sheet.querySelectorAll('[data-ov]').forEach(x=>x.onclick=()=>{OPK={pid:p.id,i:+x.dataset.ov,what:'via'};renderEditor()});
   sheet.querySelectorAll('[data-oc]').forEach(x=>x.onclick=()=>{pushUndo();p.opts[+x.dataset.oc].via=[];changed()});
@@ -962,6 +985,7 @@ function visitorMenu(){state='vmenu';sheet.classList.remove('ed');setChrome(fals
  <button class="ghost" id="vmRx" style="width:100%;margin-bottom:8px">🚧 Road restrictions${liveR().length?' ('+liveR().length+' active)':''}</button>
  <button class="ghost" id="vmPlant" style="width:100%">🏭 Change plant</button>
  <div class="note" id="vmLive" style="margin-top:10px;font-size:13px">${!LIVE.url?'⚪ Live updates: <b>not connected</b> — this phone does not know the live service address, so road restrictions, emergencies and map updates cannot reach it.':LIVE.ok?`🟢 Live updates: <b>connected</b>${LIVE.at?' · checked '+fmtT(LIVE.at):''}<br>Map: ${DB.livever?'published version of '+fmtT(DB.livever):'<b>not published yet</b> (this phone uses the built-in map)'}${DB.dirty?' · ⚠ this phone has unpublished edits':''}<br>Restrictions at ${esc(CUR.code)}: <b>${liveR().length}</b> active${liveR().filter(x=>!x.e&&x.kind!=='caution').length?' (⚠ '+liveR().filter(x=>!x.e&&x.kind!=='caution').length+' not on any road of this phone’s map — publish the map)':''}${liveR().some(x=>x.kind==='caution')?' · caution-only ones do not change the route':''} · Travelling by: <b>${esc((MODES.find(m=>m[0]===curMode())||['','',''])[2])}</b>`:'🔴 Live updates: <b>cannot reach the service</b> — check the internet connection.'}</div>
+ ${DB.kiosk||!MAP.places.some(p=>p.prods&&p.prods.length)?'':`<button class="ghost" id="vmAlloc" style="width:100%;margin-top:8px">🔁 Silo / product allocation (staff)</button>`}
  ${DB.kiosk||!LIVE.url?'':`<button class="danger" id="vmEmgC" style="width:100%;margin-top:8px">🚨 Emergency declaration (Admin / Safety)</button>`}
  ${DB.kiosk?'':`<button class="ghost" id="vmAdmin" style="width:100%;margin-top:8px">🔒 Admin login</button>`}`;
  sheet.querySelectorAll('#vmLang button').forEach(b=>b.onclick=()=>{CFG.lang=b.dataset.l;saveCfg();syncVoiceBtns();speak(T().straight);visitorMenu()});
@@ -975,7 +999,7 @@ function visitorMenu(){state='vmenu';sheet.classList.remove('ed');setChrome(fals
  $('#vmTest').onclick=()=>{const box=$('#vmVI');if(!window.speechSynthesis){box.textContent='⚠ This browser has no voice. Open the app in Chrome (Android) or Safari (iPhone).';return}
   hush();if(vStyle()==='ann')speak(T().welcome(CUR.name||CUR.code),{p:3,force:true,big:true});else speak(T().straight,{p:3,force:true});const v=vPick(),nm=LNAME[CFG.lang];
   box.innerHTML=(CFG.mute?'🔇 Voice guidance is OFF — switch it On above. ':'')+(v?`✔ ${esc(nm)} voice found on this phone. If you heard nothing, turn up the <b>media volume</b> and check the phone is not on silent.`:CFG.lang==='en'?'✔ Using the phone’s default voice. If you heard nothing, turn up the <b>media volume</b>.':`⚠ No ${esc(nm)} voice found on this phone. Android: Settings → Text-to-speech → Google → install ${esc(nm)}. iPhone: Settings → Accessibility → Spoken Content → Voices. Or choose English.`)}
- $('#vmX').onclick=home;$('#vmRx').onclick=restrList;const ve=$('#vmEmg');if(ve)ve.onclick=emergency;const vf=$('#vmFb');if(vf)vf.onclick=()=>fbForm(true);bindInstall();const vi=$('#vmInd');if(vi)vi.onclick=()=>openInd(false);$('#vmPlant').onclick=plantPicker;const va=$('#vmAdmin');if(va)va.onclick=adminLogin;const vc=$('#vmEmgC');if(vc)vc.onclick=emgEntry;requestAnimationFrame(layoutFloat)}
+ $('#vmX').onclick=home;$('#vmRx').onclick=restrList;const ve=$('#vmEmg');if(ve)ve.onclick=emergency;const vf=$('#vmFb');if(vf)vf.onclick=()=>fbForm(true);bindInstall();const vi=$('#vmInd');if(vi)vi.onclick=()=>openInd(false);$('#vmPlant').onclick=plantPicker;const va=$('#vmAdmin');if(va)va.onclick=adminLogin;const vc=$('#vmEmgC');if(vc)vc.onclick=emgEntry;const vl=$('#vmAlloc');if(vl)vl.onclick=allocEntry;requestAnimationFrame(layoutFloat)}
 let AFTER=null;function afterLogin(){const f=AFTER;AFTER=null;if(f){f();return}home();openPanel('plant')}
 function adminLogin(){if(DB.kiosk){toast('This is the visitor app — editing is not available');return}state='login';setChrome(false);sheet.classList.remove('ed');const first=!DB.pinh&&!(LIVE.url&&LIVE.ok&&!LIVE.setup);
  sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">🔒 Admin ${first?'setup':'login'}</h2><button class="iconbtn" id="lgX" aria-label="Close">✕</button></div>
@@ -1041,9 +1065,14 @@ function renderPanel(){$('#panelTitle').textContent=`${CUR.code} · Admin`;
   B.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{usePlant(b.dataset.sw);saveDB();renderPanel()});$('#openEd').onclick=openEditor;return}
  if(tab==='gps'){B.innerHTML=`<div class="note">At <b>${esc(CUR.code)}</b>, stand on the road in front of each place and tap <b>Capture</b>. Two places switch on Live GPS; 5 or more spread across the plant give the best accuracy. ${CAL?`<br><b>Calibrated:</b> ${CAL.n} points · fit error ≈ ${CAL.rms.toFixed(1)} m · 1 map unit = ${CAL.mpu.toFixed(2)} m`:''}</div>
   ${MAP.places.length?MAP.places.map(p=>{const g=MAP.g[p.id];return`<div class="cal"><span class="dot" style="background:${esc(p.c)}">${placeIcon(p)}</span><div><b>${esc(p.n)}</b><div class="muted">${g?g[0].toFixed(6)+', '+g[1].toFixed(6):'not captured'}</div></div>
-  <button class="primary" data-cap="${esc(p.id)}">Capture</button>${g?`<button class="ghost" data-del="${esc(p.id)}" aria-label="Clear">✕</button>`:''}</div>`}).join(''):'<p class="muted">Add places in the map editor first.</p>'}
+  <button class="primary" data-cap="${esc(p.id)}">Capture</button><button class="ghost" data-typ="${esc(p.id)}" aria-label="Type or paste coordinates">✏️</button>${g?`<button class="ghost" data-del="${esc(p.id)}" aria-label="Clear">✕</button>`:''}</div>`}).join(''):'<p class="muted">Add places in the map editor first.</p>'}
   <p class="muted">GPS works only when the app is opened from an https web address (GitHub Pages, Netlify, intranet). A file opened from the phone's storage (content://…) is always blocked by Chrome.</p>`;
   B.querySelectorAll('[data-cap]').forEach(b=>b.onclick=()=>capture(b.dataset.cap));
+  B.querySelectorAll('[data-typ]').forEach(b=>b.onclick=()=>{const p=P(b.dataset.typ),old=MAP.g[p.id];
+   const v=prompt(`GPS position of “${p.n}”\n\nPaste from Google Maps, e.g.\n17°30'10.5"N 82°46'27.1"E\nor 17.502917, 82.774194\nor a full google.com/maps link`,old?old[0].toFixed(6)+', '+old[1].toFixed(6):'');
+   if(v==null)return;const ll=parseLL(v);if(!ll){toast('Could not read that — use 17.502917, 82.774194 or 17°30\'10.5"N 82°46\'27.1"E');return}
+   if(CUR.ll&&Math.hypot((ll[0]-CUR.ll[0])*110540,(ll[1]-CUR.ll[1])*105700)>5000){toast('That point is more than 5 km from '+CUR.code+' — check it');return}
+   MAP.g[p.id]=ll;saveMap();calibrate();renderPanel();toast(CAL?`Saved — GPS calibrated with ${CAL.n} points (≈${CAL.rms.toFixed(1)} m error)`:'Saved — add one more place to switch on GPS')});
   B.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{delete MAP.g[b.dataset.del];saveMap();calibrate();renderPanel()});return}
  if(tab==='qr'){const vis=MAP.places.filter(p=>!p.hide);B.innerHTML=`<div class="note">Print one QR poster for each point where visitors start at <b>${esc(CUR.code)}</b>. Scanning opens this plant with that start point set.</div>
   ${vis.length?`<div class="lbl">Poster location (visitor starts here)</div><select id="qFrom">${vis.map(p=>`<option value="${esc(p.id)}" ${p.id===fromId?'selected':''}>${esc(p.n)}</option>`).join('')}</select>
@@ -1105,8 +1134,13 @@ async function liveBoot(){let u='';try{u=new URLSearchParams(location.search).ge
  if(u&&!admin&&u!==LIVE.url){LIVE.url=u;try{localStorage.setItem('prn_srv_auto',u)}catch(e){}}
  await liveSync(true);if(state==='home'&&LIVE.ok)home()}
 try{const c=JSON.parse(localStorage.getItem('prn_restr')||'null');if(c&&c.url===LIVE.url)LIVE.restr=c.restr||[]}catch(e){}
-const KIND={drive:'Closed to vehicles (walking allowed)',truck:'No heavy trucks',all:'Closed to everyone',caution:'Caution — slow down'};
-const KCOL={drive:'#e65100',truck:'#6a1b9a',all:'#212121',caution:'#f9a825'};
+const KIND={drive:'Closed to vehicles (walking allowed)',walk:'No walking — vehicles only',truck:'No heavy trucks',all:'Closed to everyone',caution:'Caution — slow down',
+ note:'📢 Instruction for everyone','note-walk':'📢 Instruction for people walking','note-drive':'📢 Instruction for vehicles',
+ notice:'📢 Plant-wide instruction (everyone)','notice-walk':'📢 Plant-wide instruction (walking)','notice-drive':'📢 Plant-wide instruction (vehicles)'};
+const KCOL={drive:'#e65100',walk:'#00838f',truck:'#6a1b9a',all:'#212121',caution:'#f9a825',note:'#1a73e8','note-walk':'#1a73e8','note-drive':'#1a73e8',notice:'#1a73e8','notice-walk':'#1a73e8','notice-drive':'#1a73e8'};
+const audOk=(k,mode)=>{mode=mode||CFG.mode;return/-walk$/.test(k)?mode==='walk':/-drive$/.test(k)?mode!=='walk':true};
+const untilTxt=u=>u-Date.now()>5*365*864e5?'permanent (until removed)':'until '+fmtT(u);
+function liveNotices(mode){const now=Date.now();return CUR?LIVE.restr.filter(r=>r.plant===CUR.id&&/^notice/.test(r.kind)&&r.until>now&&r.from<=now+60000&&(mode===null||audOk(r.kind,mode))):[]}
 function liveR(){const now=Date.now();if(!CUR)return[];const E=liveEdges();
  return LIVE.restr.filter(r=>r.plant===CUR.id&&r.until>now&&r.from<=now+60000).map(r=>{
   let e=null;if(r.road){const [a,b]=r.road.split('|');e=E.find(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a))||null}
@@ -1116,7 +1150,7 @@ async function liveGet(a){const u=LIVE.url+(LIVE.url.includes('?')?'&':'?')+'a='
 async function livePost(body){const res=await fetch(LIVE.url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return res.json()}
 async function liveSync(quiet){if(!LIVE.url)return;
  try{const st=await liveGet('state');LIVE.ok=true;LIVE.setup=!!st.setup;LIVE.depts=st.depts||[];LIVE.at=Date.now();
-  const before=JSON.stringify(LIVE.restr.map(r=>r.id));LIVE.restr=st.restr||[];LIVE.emg=st.emg||null;try{localStorage.setItem('prn_restr',JSON.stringify({url:LIVE.url,restr:LIVE.restr}))}catch(e){}
+  const before=JSON.stringify(LIVE.restr.map(r=>r.id));LIVE.restr=st.restr||[];LIVE.emg=st.emg||null;const asBefore=JSON.stringify(LIVE.assign||{});LIVE.assign=st.assign||{};LIVE.assignMeta=st.assignMeta||{};if(asBefore!==JSON.stringify(LIVE.assign))setTimeout(allocChanged,50);try{localStorage.setItem('prn_restr',JSON.stringify({url:LIVE.url,restr:LIVE.restr}))}catch(e){}
   let mapChanged=false;
   if(st.ver&&st.ver!==(DB.livever||0)&&!DB.dirty){const m=await liveGet('map');if(m.db&&m.db.plants&&m.db.plants.length){const cur=CUR.id,pinh=DB.pinh;DB=m.db;DB.livever=m.ver;DB.pinh=DB.pinh||pinh;delete DB.dirty;
    DB.plants.forEach(p=>normMap(p.map));try{localStorage.setItem('prn_db',JSON.stringify(DB))}catch(e){}orderPlants();usePlant(DB.plants.some(p=>p.id===cur)?cur:DB.cur);setTitle();mapChanged=true;if(!quiet)toast('Map updated by admin')}}
@@ -1125,6 +1159,10 @@ async function liveSync(quiet){if(!LIVE.url)return;
   if(state==='rxlist')restrList();
   checkEmg();if(state==='ectl'){const act=LIVE.emg&&LIVE.emg.active;if(act&&$('#ecRoll'))loadRoll();else if(!!act!==!!$('#ecRoll'))emgControl()}
  }catch(e){LIVE.ok=false}}
+/* a silo / product allocation changed while someone is driving there: send them to the new loading point */
+function allocChanged(){const r=nav.route;if(!nav.run||!r||!r.dest||!r.dest.prod)return;const p=P(r.dest.id);if(!p)return;const o=optOf(p);if(!o||o.id===r.dest.opt)return;
+ const m=nav.pos?[nav.pos.x,nav.pos.y]:(()=>{const q=posAt(r,nav.dist);return[q.x,q.y]})();const k=nearestNode(m,CFG.mode);const nr=k&&makeRoute(k,p.id,m);if(!nr)return;
+ nav.route=nr;nav.dist=0;nav.said=new Set(['0n']);nav.sim={mode:'route'};drawRoute(nr,0);showAlert('🔁 Loading point changed: '+o.n,6000);buzz([200,100,200]);hush();speak(o.n,{p:3,big:true})}
 function checkRouteBlocked(){const r=nav.route;if(!r||!r.nodes)return;const AD=adjacency(CFG.mode);
  for(let i=0;i<r.nodes.length-1;i++){if(!(AD[r.nodes[i]]||[]).some(x=>x.to===r.nodes[i+1])){speak(T().off,{p:3});showAlert('🚧 Road ahead closed — new route',4000);const p=nav.pos||posAt(r,nav.dist);reroute([p.x,p.y]);return}}
  buildWorld()}
@@ -1135,12 +1173,14 @@ function restrList(){state='rxlist';sheet.classList.remove('ed');setChrome(false
  const canDel=x=>isAdmin()||(DEPT&&DEPT.name===x.r.dept);
  sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">🚧 Road restrictions · ${esc(CUR.code)}</h2><button class="iconbtn" id="rlX" aria-label="Close">✕</button></div>
  ${LIVE.url?`<p class="muted">${LIVE.ok?'Live — updated '+fmtT(LIVE.at):'Live service not reachable — showing last known list'}</p>`:`<p class="muted">The live service is not connected yet (Admin → 🚧 Live & departments).</p>`}
- ${L.length?L.map(x=>`<div class="cal"><span class="dot" style="background:${KCOL[x.kind]}">🚧</span><div><b>${esc(KIND[x.kind]||x.kind)}</b><div>${esc(x.r.reason)}</div><div class="muted">${esc(x.r.dept)}${x.r.by?' · '+esc(x.r.by):''} · until ${fmtT(x.r.until)}${x.e&&x.e.n?' · '+esc(x.e.n):''}</div></div>
-   <button class="ghost" data-see="${esc(x.r.id)}">Show</button>${!DB.kiosk&&(DEPT||isAdmin())?`<button class="ghost" data-wa="${esc(x.r.id)}" aria-label="Send to WhatsApp" style="color:#128c7e">📲</button>`:''}${canDel(x)?`<button class="danger" data-rm="${esc(x.r.id)}">Remove</button>`:''}</div>`).join(''):'<p>No active restrictions. All roads are open.</p>'}
+ ${L.length?L.map(x=>`<div class="cal"><span class="dot" style="background:${KCOL[x.kind]}">🚧</span><div><b>${esc(KIND[x.kind]||x.kind)}</b><div>${esc(x.r.reason)}</div><div class="muted">${esc(x.r.dept)}${x.r.by?' · '+esc(x.r.by):''} · ${x.r.from>Date.now()?'from '+fmtT(x.r.from)+' ':''}${untilTxt(x.r.until)}${x.e&&x.e.n?' · '+esc(x.e.n):''}</div></div>
+   <button class="ghost" data-see="${esc(x.r.id)}">Show</button>${!DB.kiosk&&(DEPT||isAdmin())?`<button class="ghost" data-wa="${esc(x.r.id)}" aria-label="Send to WhatsApp" style="color:#128c7e">📲</button>`:''}${canDel(x)?`<button class="danger" data-rm="${esc(x.r.id)}">Remove</button>`:''}</div>`).join(''):'<p>No active road restrictions. All roads are open.</p>'}
+ ${(()=>{const G=liveNotices(null);return G.length?`<h3>📢 Plant-wide instructions</h3>${G.map(n=>`<div class="cal"><span class="dot" style="background:#1a73e8">📢</span><div><b>${esc(KIND[n.kind]||n.kind)}</b><div>${esc(n.reason)}</div><div class="muted">${esc(n.dept)}${n.by?' · '+esc(n.by):''} · ${n.from>Date.now()?'from '+fmtT(n.from)+' ':''}${untilTxt(n.until)}</div></div>${isAdmin()||(DEPT&&DEPT.name===n.dept)?`<button class="danger" data-rm="${esc(n.id)}">Remove</button>`:''}</div>`).join('')}`:''})()}
+ ${LIVE.url&&!DB.kiosk&&(DEPT||isAdmin())?`<button class="ghost" id="rlGen" style="width:100%;margin-top:12px">📢 Add a plant-wide instruction (no road)</button>`:''}
  ${LIVE.url&&!DB.kiosk&&(DEPT||isAdmin())?`<button class="danger" id="rlEmg" style="width:100%;margin-top:12px">🚨 Emergency control</button>`:''}
  ${LIVE.url&&!DB.kiosk?`<button class="primary" id="rlAdd" style="width:100%;margin-top:12px">＋ Report a restriction (department)</button>`:''}
  ${DEPT?`<p class="muted">Logged in: ${esc(DEPT.name)}${DEPT.by?' · '+esc(DEPT.by):''} <a href="#" id="rlOut">log out</a></p>`:''}`;
- $('#rlX').onclick=home;const ad=$('#rlAdd');if(ad)ad.onclick=()=>DEPT||isAdmin()?startRestrict():deptLogin();const re=$('#rlEmg');if(re)re.onclick=emgControl;const lo=$('#rlOut');if(lo)lo.onclick=e=>{e.preventDefault();DEPT=null;restrList()};
+ $('#rlX').onclick=home;const ad=$('#rlAdd');if(ad)ad.onclick=()=>DEPT||isAdmin()?startRestrict():deptLogin();const re=$('#rlEmg');if(re)re.onclick=emgControl;const rg=$('#rlGen');if(rg)rg.onclick=()=>{RGEN=true;RSEL=[];restrForm()};const lo=$('#rlOut');if(lo)lo.onclick=e=>{e.preventDefault();DEPT=null;restrList()};
  sheet.querySelectorAll('[data-wa]').forEach(b=>b.onclick=()=>{const x=L.find(y=>y.r.id===b.dataset.wa);if(x)waShare(rxText(x))});
  sheet.querySelectorAll('[data-see]').forEach(b=>b.onclick=()=>{const x=L.find(y=>y.r.id===b.dataset.see);if(x)fit(x.p[0]-60,x.p[1]-60,x.p[0]+60,x.p[1]+60)});
  sheet.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again';return}
@@ -1157,7 +1197,8 @@ function deptLogin(){state='dlogin';if(!LIVE.depts.length&&!isAdmin()){toast('No
  $('#dlX').onclick=()=>{AFTER=null;restrList()};$('#dlGo').onclick=()=>{const name=$('#dlD').value,pin=$('#dlP').value.trim(),by=$('#dlBy').value.trim();
   if(!by){toast('Please enter your name');return}if(!/^\d{4,8}$/.test(pin)){toast('Enter the 4–8 digit department PIN');return}
   DEPT={name,pin,by};const f=AFTER;AFTER=null;if(f)f();else startRestrict()};requestAnimationFrame(layoutFloat)}
-function startRestrict(){state='restrict';RSEL=[];sheet.classList.add('ed');restrictSheet();requestAnimationFrame(()=>{layoutFloat();buildWorld();fitAll()})}
+let RGEN=false;
+function startRestrict(){state='restrict';RSEL=[];RGEN=false;sheet.classList.add('ed');restrictSheet();requestAnimationFrame(()=>{layoutFloat();buildWorld();fitAll()})}
 function restrictSheet(){sheet.innerHTML=`<div class="row between"><h2 style="margin:4px 0">🚧 Select the road</h2><button class="iconbtn" id="rsX" aria-label="Cancel">✕</button></div>
  <p class="muted">Tap each piece of road that is blocked. Selected pieces turn yellow; tap again to unselect. Zoom in for accuracy.</p>
  <div class="row"><button class="primary" id="rsNext" ${RSEL.length?'':'disabled style="opacity:.45"'}>Next (${RSEL.length} selected)</button><button class="ghost" id="rsClr">Clear</button></div>`;
@@ -1166,30 +1207,35 @@ function restrictTap(w){let best=-1,bd=24/cam.z;MAP.edges.forEach((e,i)=>{if(!N(
  if(best<0){toast('Tap closer to a road');return}const k=RSEL.indexOf(best);if(k>=0)RSEL.splice(k,1);else RSEL.push(best);buildWorld();restrictSheet()}
 function restrForm(){state='rxform';sheet.classList.remove('ed');const now=Date.now();
  sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">🚧 Restriction details</h2><button class="iconbtn" id="rfX" aria-label="Back">✕</button></div>
- <p class="muted">${RSEL.length} road piece${RSEL.length>1?'s':''}: ${esc([...new Set(RSEL.map(i=>MAP.edges[i].n))].join(', '))}</p>
- <div class="lbl">Type</div><div class="seg" id="rfK">${Object.entries({drive:'🚫 No vehicles',truck:'🚛 No trucks',all:'⛔ Closed to all',caution:'⚠ Caution'}).map(([k,v],i)=>`<button data-k="${k}" class="${i===0?'on':''}">${v}</button>`).join('')}</div>
- <div class="lbl">Reason (visitors see and hear this)</div><input id="rfR" maxlength="120" placeholder="e.g. Crane lifting work, hydrant pipe repair, conveyor maintenance">
+ <p class="muted">${RGEN?'Whole plant — not tied to a road. Shown on every visitor’s home screen and spoken when navigation starts.':RSEL.length+' road piece'+(RSEL.length>1?'s':'')+': '+esc([...new Set(RSEL.map(i=>MAP.edges[i].n))].join(', '))}</p>
+ ${RGEN?'':`<div class="lbl">Type</div><div class="seg" id="rfK" style="flex-wrap:wrap">${Object.entries({drive:'🚫 No vehicles',walk:'🚶 No walking',truck:'🚛 No trucks',all:'⛔ Closed to all',caution:'⚠ Caution',note:'📢 Instruction only'}).map(([k,v],i)=>`<button data-k="${k}" class="${i===0?'on':''}">${v}</button>`).join('')}</div>
+ <p class="muted" id="rfKh" style="font-size:12px">Vehicles are re-routed; people walking may still use this road.</p>`}
+ <div id="rfAud" class="${RGEN?'':'hidden'}"><div class="lbl">Who is it for?</div><div class="seg" id="rfA"><button data-a="" class="on">Everyone</button><button data-a="-walk">🚶 People walking</button><button data-a="-drive">🚗 Vehicles</button></div></div>
+ <div class="lbl" id="rfRl">${RGEN?'Instruction (visitors see and hear this)':'Reason (visitors see and hear this)'}</div><input id="rfR" maxlength="160" placeholder="${RGEN?'e.g. Safety helmet and shoes are compulsory inside the plant. Do not use mobile phone while walking.':'e.g. Crane lifting work, hydrant pipe repair, conveyor maintenance'}">
  <div class="g2"><div><div class="lbl">From</div><input id="rfF" type="datetime-local" value="${localDT(now)}"></div><div><div class="lbl">Until</div><input id="rfU" type="datetime-local" value="${localDT(now+8*3600e3)}"></div></div>
- <div class="row" style="margin-top:6px">${[[2,'2 h'],[8,'8 h'],[24,'1 day'],[72,'3 days']].map(([h,t])=>`<button class="ghost" data-h="${h}">${t}</button>`).join('')}</div>
- <button class="go" id="rfGo" style="width:100%;margin-top:12px">✔ Apply restriction for everyone</button>`;
- let kind='drive';sheet.querySelectorAll('#rfK button').forEach(b=>b.onclick=()=>{kind=b.dataset.k;sheet.querySelectorAll('#rfK button').forEach(x=>x.classList.toggle('on',x===b))});
+ <div class="row" style="margin-top:6px;flex-wrap:wrap">${[[2,'2 h'],[8,'8 h'],[24,'1 day'],[72,'3 days'],[168,'1 week'],[175200,'♾ Permanent']].map(([h,t])=>`<button class="ghost" data-h="${h}">${t}</button>`).join('')}</div>
+ <button class="go" id="rfGo" style="width:100%;margin-top:12px">${RGEN?'✔ Send instruction to every phone':'✔ Apply for everyone'}</button>`;
+ let kind=RGEN?'notice':'drive',aud='';const HINT={drive:'Vehicles are re-routed; people walking may still use this road.',walk:'People walking are re-routed; vehicles may still use this road.',truck:'Only trucks are re-routed.',all:'Nobody may pass — everyone is re-routed.',caution:'Everyone may pass; the voice warns before this road.',note:'Nobody is re-routed; your instruction is shown and spoken when passing this road.'};
+ sheet.querySelectorAll('#rfK button').forEach(b=>b.onclick=()=>{kind=b.dataset.k;sheet.querySelectorAll('#rfK button').forEach(x=>x.classList.toggle('on',x===b));$('#rfKh').textContent=HINT[kind];$('#rfAud').classList.toggle('hidden',kind!=='note');$('#rfRl').textContent=kind==='note'?'Instruction (visitors see and hear this)':'Reason (visitors see and hear this)'});
+ sheet.querySelectorAll('#rfA button').forEach(b=>b.onclick=()=>{aud=b.dataset.a;sheet.querySelectorAll('#rfA button').forEach(x=>x.classList.toggle('on',x===b))});
  sheet.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{$('#rfU').value=localDT(new Date($('#rfF').value).getTime()+b.dataset.h*3600e3)});
- $('#rfX').onclick=startRestrict;
+ $('#rfX').onclick=()=>{if(RGEN){RGEN=false;restrList()}else startRestrict()};
  $('#rfGo').onclick=async()=>{const reason=$('#rfR').value.trim(),from=new Date($('#rfF').value).getTime(),until=new Date($('#rfU').value).getTime();
   if(!reason){toast('Please give a reason');return}if(!(until>Date.now())||!(until>from)){toast('Check the end time');return}
   const who=DEPT?{dept:DEPT.name,pin:DEPT.pin,by:DEPT.by}:{dept:'Admin',pin:ADMINPIN,by:'Admin'};if(!who.pin){toast('Log in again with your PIN');return deptLogin()}
   $('#rfGo').disabled=true;$('#rfGo').textContent='Saving…';
-  try{for(const i of RSEL){const e=MAP.edges[i],pt=[(N(e.a)[0]+N(e.b)[0])/2,(N(e.a)[1]+N(e.b)[1])/2].map(v=>Math.round(v*10)/10);
-    const r=await livePost({a:'addR',plant:CUR.id,kind,reason,from,until,road:e.a+'|'+e.b,pt,...(isAdmin()&&!DEPT?{pin:ADMINPIN}:who)});
+  const K=(kind==='note'||kind==='notice')?kind+aud:kind;
+  try{for(const i of (RGEN?[-1]:RSEL)){const e=i<0?null:MAP.edges[i],pt=e?[(N(e.a)[0]+N(e.b)[0])/2,(N(e.a)[1]+N(e.b)[1])/2].map(v=>Math.round(v*10)/10):null;
+    const r=await livePost({a:'addR',plant:CUR.id,kind:K,reason,from,until,road:e?e.a+'|'+e.b:'',pt,...(isAdmin()&&!DEPT?{pin:ADMINPIN}:who)});
     if(!r.ok){toast(r.err||'Not saved');if(/PIN/.test(r.err||''))DEPT=null;$('#rfGo').disabled=false;$('#rfGo').textContent='✔ Apply restriction for everyone';return}}
-   toast('Restriction applied — every phone will avoid this road. Tap 📲 to send it to the staff WhatsApp group');RSEL=[];await liveSync(true);restrList()}
+   toast(RGEN?'Instruction sent to every phone':(K==='caution'||/^note/.test(K))?'Saved — every phone will show and speak it on this road':'Restriction applied — every phone will avoid this road. Tap 📲 to send it to the staff WhatsApp group');RSEL=[];RGEN=false;await liveSync(true);restrList()}
   catch(e){toast('Live service not reachable — check internet');$('#rfGo').disabled=false;$('#rfGo').textContent='✔ Apply restriction for everyone'}};
  requestAnimationFrame(layoutFloat)}
 async function publishMap(){if(!LIVE.url){toast('Connect the live service first (🚧 Live & departments)');return}
  if(!ADMINPIN){const pin=prompt2();return}
  const out=JSON.parse(JSON.stringify(DB));delete out.kiosk;delete out.dirty;delete out.livever;delete out.pinh;out.server=LIVE.url;
  toast('Publishing…');try{const r=await livePost({a:'publish',pin:ADMINPIN,db:out});if(!r.ok){toast(r.err||'Not published');if(/PIN/.test(r.err||''))ADMINPIN=null;return}
-  DB.livever=r.ver;delete DB.dirty;try{localStorage.setItem('prn_db',JSON.stringify(DB))}catch(e){}toast('✔ Published — every phone gets this map within a minute');if(tab==='live'&&!$('#panel').classList.contains('hidden'))renderPanel()}
+  DB.livever=r.ver;delete DB.dirty;try{localStorage.setItem('prn_db',JSON.stringify(DB))}catch(e){}layoutFloat();toast('✔ Published '+fmtT(r.ver)+' — every phone gets this map within a minute');if(tab==='live'&&!$('#panel').classList.contains('hidden'))renderPanel()}
  catch(e){toast('Live service not reachable')}}
 function prompt2(){openPanel('live');setTimeout(()=>{const i=$('#lvPin');if(i){i.focus();toast('Enter the admin PIN to publish')}},100)}
 function renderLive(B){const st=!LIVE.url?'Not connected':LIVE.ok?(LIVE.setup?'Connected — set the live admin PIN below':'✔ Connected'):'Not reachable';
@@ -1207,6 +1253,7 @@ function renderLive(B){const st=!LIVE.url?'Not connected':LIVE.ok?(LIVE.setup?'C
  <div class="g2" style="margin-top:6px"><input id="lvDn" placeholder="Department e.g. Safety"><input id="lvDp" type="password" inputmode="numeric" maxlength="8" placeholder="Its PIN (4–8 digits)"></div>
  <div class="row" style="margin-top:6px"><button class="primary" id="lvDa">＋ Add / change PIN</button>${['Safety','Mechanical','Electrical','Civil','Security','Production','Logistics'].filter(x=>!LIVE.depts.includes(x)).map(x=>`<button class="ghost" data-dq="${x}">${x}</button>`).join('')}</div>
  <h3>4. Road restrictions</h3><button class="ghost" id="lvR" style="width:100%">🚧 View / add restrictions (${liveR().length} active at ${esc(CUR.code)})</button>
+ <h3>🔁 Silo / product allocation</h3><button class="primary" id="lvAlloc" style="width:100%">🔁 Change which silo each product uses</button>
  <h3>🚨 Emergency</h3><button class="danger" id="lvEmg" style="width:100%">🚨 ${LIVE.emg&&LIVE.emg.active?'Emergency ACTIVE — open control':'Declare emergency / mock drill'}</button>
  <h3>5. Usage & visitor feedback</h3><div class="row"><button class="primary" id="lvRep">📊 Report — last 30 days</button><button class="ghost" id="lvRep7">Last 7 days</button></div><div id="repBox"></div>`:''}
  <p class="muted" style="margin-top:14px">Works when the app is opened from its web address (Netlify / GitHub Pages). It cannot reach the live service inside the chat preview.</p>`;
@@ -1220,7 +1267,7 @@ function renderLive(B){const st=!LIVE.url?'Not connected':LIVE.ok?(LIVE.setup?'C
  B.querySelectorAll('[data-dq]').forEach(b=>b.onclick=()=>{$('#lvDn').value=b.dataset.dq;$('#lvDp').focus()});
  on('lvDa','click',async()=>{if(!await need())return;const r=await livePost({a:'adddept',pin:ADMINPIN,dept:$('#lvDn').value.trim(),deptpin:$('#lvDp').value.trim()});if(!r.ok){toast(r.err);return}toast(r.updated?'PIN changed':'Department added');await liveSync(true);renderPanel()});
  B.querySelectorAll('[data-dd]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again';return}if(!await need())return;const r=await livePost({a:'deldept',pin:ADMINPIN,dept:b.dataset.dd});toast(r.ok?'Removed':r.err);await liveSync(true);renderPanel()});
- on('lvR','click',()=>{$('#panel').classList.add('hidden');restrList()});on('lvRep','click',()=>loadReport(30));on('lvEmg','click',()=>{$('#panel').classList.add('hidden');emgControl()});on('lvRep7','click',()=>loadReport(7))}
+ on('lvR','click',()=>{$('#panel').classList.add('hidden');restrList()});on('lvRep','click',()=>loadReport(30));on('lvAlloc','click',()=>{$('#panel').classList.add('hidden');allocScreen()});on('lvEmg','click',()=>{$('#panel').classList.add('hidden');emgControl()});on('lvRep7','click',()=>loadReport(7))}
 
 /* ===================== VISITOR GPS: start from my location, blue dot ===================== */
 let GPS=null,gWatch=null,fromManual=!!qs.get('from');
@@ -1483,6 +1530,26 @@ function emgText(e,kind,extra){const t=ETYPES[e.type]||ETYPES.evac,dr=e.type==='
  if(kind==='upd')return`🔔 *${dr?'Mock drill':'Emergency'} update* — ${pl}\n${extra}\n— ${who}, ${fmtT(Date.now())}\n\nLive map: ${staffLink()}`;
  return`${t[0]} *${dr?'MOCK DRILL':'EMERGENCY'}: ${t[1]}* — ${pl}\nDeclared ${fmtT(e.at)} by ${e.by}${e.msg?'\n\n'+e.msg:''}\n\n*What to do:*\n${t[2].map(x=>'• '+x).join('\n')}\n\n*Go to:* ${aps.length?aps.join(' / '):'the nearest assembly point — follow the security team'}${e.zone?'\n⚠ Keep away from the marked danger area.':''}\n\nLive map & route to the assembly point: ${staffLink()}`}
 function rxText(x){return`🚧 *Road restriction* — ${CUR.name||CUR.code}\n${KIND[x.kind]||x.kind}${x.e&&x.e.n?' · '+x.e.n:''}\nReason: ${x.r.reason}\nUntil: ${fmtT(x.r.until)}\nBy: ${x.r.dept}${x.r.by?' · '+x.r.by:''}\n\nThe navigation app routes around it: ${staffLink()}`}
+function allocEntry(){if(isAdmin()||DEPT)return allocScreen();if(!LIVE.url){toast('Admin login needed');return adminLogin()}
+ state='alogin';sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">🔁 Silo / product allocation</h2><button class="iconbtn" id="alX" aria-label="Close">✕</button></div>
+ <p class="muted">Only the admin or a department with its PIN (Despatch, Packing, Quality…) can change which silo or point each product uses.</p>
+ <button class="primary" id="alD" style="width:100%">🦺 Department login</button><button class="ghost" id="alA" style="width:100%;margin-top:8px">🔒 Admin PIN</button>`;
+ $('#alX').onclick=home;$('#alD').onclick=()=>{AFTER=allocScreen;deptLogin()};$('#alA').onclick=()=>{AFTER=allocScreen;adminLogin()}}
+function allocScreen(){state='alloc';sheet.classList.remove('ed');setChrome(false);const PL=MAP.places.filter(p=>p.prods&&p.prods.length&&p.opts&&p.opts.length);
+ const meta=(LIVE.assignMeta||{})[CUR.id]||{};
+ sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0">🔁 Silo / product allocation · ${esc(CUR.code)}</h2><button class="iconbtn" id="alX" aria-label="Close">✕</button></div>
+ <p class="muted">Tap the point each product goes to today. ${LIVE.url?'Every phone gets it within 20 seconds — drivers already on the way are re-routed.':'⚠ Live service not connected — the change stays on this phone until you ☁ Publish.'}</p>
+ ${PL.length?PL.map(p=>`<div class="ctx"><b>${placeIcon(p)} ${esc(p.n)}</b>${meta[p.id]?`<div class="muted" style="font-size:12px">Last changed ${fmtT(meta[p.id].at)} by ${esc(meta[p.id].by)}</div>`:''}
+  ${p.prods.map(pr=>{const cur=prodTo(p,pr);return`<div style="margin-top:8px"><div style="font-weight:700">${esc(pr.i||'')} ${esc(pr.n)}</div><div class="seg" style="flex-wrap:wrap">${p.opts.map(o=>`<button data-pl="${esc(p.id)}" data-pr="${esc(pr.id)}" data-to="${esc(o.id)}" class="${cur&&cur.id===o.id?'on':''}">${esc(o.n)}</button>`).join('')}</div></div>`}).join('')}</div>`).join('')
+  :`<p>No place has products yet. Admin: map editor → tap the place (e.g. Cement Silos) → 🎯 Stop points & fixed routes → add the stop points (Silo 1, Silo 2) and then the products.</p>`}
+ ${DEPT?`<p class="muted">Logged in: ${esc(DEPT.name)}${DEPT.by?' · '+esc(DEPT.by):''}</p>`:''}`;
+ $('#alX').onclick=home;
+ sheet.querySelectorAll('[data-pl]').forEach(b=>b.onclick=async()=>{const p=P(b.dataset.pl),pr=p.prods.find(x=>x.id===b.dataset.pr),o=p.opts.find(x=>x.id===b.dataset.to);if(!pr||!o)return;
+  if(LIVE.url){b.disabled=true;const au=isAdmin()&&ADMINPIN&&!DEPT?{pin:ADMINPIN}:DEPT?{dept:DEPT.name,pin:DEPT.pin,by:DEPT.by}:null;if(!au){toast('Log in again');return allocEntry()}
+   const r=await livePost(Object.assign({a:'assign',plant:CUR.id,place:p.id,prod:pr.id,to:o.id},au)).catch(()=>({}));
+   if(!r.ok){toast(r.err||'Not saved — check internet');if(/PIN/.test(r.err||''))DEPT=null;allocScreen();return}
+   await liveSync(true);toast(`✔ ${pr.n} → ${o.n} — sent to every phone`);allocScreen()}
+  else{pr.to=o.id;saveMap();toast(`${pr.n} → ${o.n} saved here — ☁ Publish to send it to everyone`);allocScreen()}})}
 function emgEntry(){if(!LIVE.url){toast('Connect the live service first (Admin → Live)');return}if(isCtl())return emgControl();
  state='elogin';sheet.classList.remove('ed');
  sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0;color:#c5221f">🚨 Emergency declaration</h2><button class="iconbtn" id="elX" aria-label="Close">✕</button></div>
@@ -1490,7 +1557,7 @@ function emgEntry(){if(!LIVE.url){toast('Connect the live service first (Admin �
  <button class="danger" id="elD" style="width:100%;min-height:56px;font-size:17px">🦺 Department login (Safety / Security)</button>
  <button class="ghost" id="elA" style="width:100%;margin-top:10px">🔒 Admin PIN</button>`;
  $('#elX').onclick=home;$('#elD').onclick=()=>{AFTER=emgControl;deptLogin()};$('#elA').onclick=()=>{AFTER=emgControl;adminLogin()};requestAnimationFrame(layoutFloat)}
-$('#emgFab').onclick=()=>emgEntry();
+$('#emgFab').onclick=()=>emgEntry();$('#pubBar').onclick=()=>publishMap();
 /* ---- "Where to go": nearest assembly point from the visitor's GPS position or from a place they pick ---- */
 function apOptions(e){const Z=emgZone();let all=MAP.places.filter(p=>/assembly/i.test(p.n)&&N(p.node));if(e&&e.ap&&e.ap.length){const pick=all.filter(p=>e.ap.includes(p.id));if(pick.length)all=pick}
  return all.map(p=>{const inZ=Z&&dist([p.r[0]+p.r[2]/2,p.r[1]+p.r[3]/2],Z.c)<=Z.r,r=inZ?null:routeFrom(p.id,'walk');return{p,r,inZ}}).sort((a,b)=>(a.r?a.r.total:1e9)-(b.r?b.r.total:1e9))}
@@ -1511,6 +1578,8 @@ function renderWhere(e){const box=$('#eWhere');if(!box)return;whereT=Date.now();
  $('#eFrom').onchange=ev=>{fromId=ev.target.value;fromManual=ev.target.value!=='__gps';if(fromId==='__gps')ensureWatch();renderWhere(e)};
  box.querySelectorAll('[data-ego]').forEach(b=>b.onclick=()=>emgGuide(e,b.dataset.ego))}
 /* home screen card while an emergency is on */
+function noticeCard(){const L=liveNotices(CFG.mode);if(!L.length)return'';
+ return`<div class="ctx" style="background:#e8f0fe;border:1px solid #1a73e8;margin-bottom:10px"><b style="color:#1a73e8">📢 Instructions from ${esc(CUR.code)}</b>${L.map(n=>`<div style="margin-top:6px">• ${esc(n.reason)} <span class="muted" style="font-size:12px">— ${esc(n.dept)}</span></div>`).join('')}</div>`}
 function emgCard(){const e=emgFor();if(!e||isCtl())return'';const t=ETYPES[e.type]||ETYPES.evac,best=apOptions(e).find(x=>x.r);
  return`<div class="ctx" style="background:#fce8e6;border:2px solid #c5221f;margin-bottom:10px"><b style="color:#c5221f;font-size:17px">${t[0]} ${e.type==='drill'?'MOCK DRILL':'EMERGENCY'} — ${esc(t[1])}</b>
   <div style="margin:4px 0">${best?`Go to <b>👥 ${esc(best.p.n)}</b> · ${fmtM(best.r.total*MPU())} from ${esc(fromLabel()||'here')}`:'Follow the security team’s instructions.'}</div>
@@ -1520,9 +1589,12 @@ function allClear(e){stopELoop();const el=$('#emgA');el.className='clear';el.cla
  el.innerHTML=`<div class="eh"><div style="font-size:44px">✅</div><b>ALL CLEAR</b><div style="font-size:16px">The ${e.type==='drill'?'mock drill':'emergency'} at ${esc(CUR.code)} is over.</div></div><div class="ebody"><p style="font-size:17px">You may return to your work. Follow the security team's instructions.</p><button class="go" id="eOk" style="width:100%">OK</button></div>`;
  speak(T().allclear,{p:3,force:true});$('#eOk').onclick=()=>{el.classList.add('hidden');home()}}
 /* ---- control screen for admin / Safety & Security departments ---- */
-let ED={type:'fire',plants:'this',msg:'',zone:null,m:150,ap:[]};
+let ED={type:'',plants:'this',msg:'',zone:null,m:150,ap:[]};
+/* words in the message that point to a type, to catch a wrong type tap (e.g. message "Fire at coal mill" with type Structure collapse) */
+const EKEY={fire:/fire|smoke|burn|flame|आग|అగ్ని|మంట|ନିଆଁ|தீ|ಬೆಂಕಿ|আগুন/i,gas:/gas|leak|chemical|ammonia|chlorine|fume|गैस|గ్యాస్/i,explosion:/explo|blast|विस्फोट|పేలుడు/i,collapse:/collaps|fell|fallen|structure|गिर|కూలి/i,drill:/drill|mock|practice|अभ्यास/i};
+function typeHint(msg,type){if(!msg)return null;for(const k in EKEY)if(k!==type&&EKEY[k].test(msg)&&!(type&&EKEY[type]&&EKEY[type].test(msg)))return k;return null}
 function ctlAuth(){return isAdmin()&&ADMINPIN?{pin:ADMINPIN}:DEPT?{dept:DEPT.name,pin:DEPT.pin,by:DEPT.by}:null}
-function emgControl(){if(!LIVE.url){toast('Connect the live service first');return}const au=ctlAuth();if(!au){toast('Log in as admin or department first');return isAdmin()?openPanel('live'):deptLogin()}
+function emgControl(){if(state!=='ectl'&&state!=='ezpick')ED={type:'',plants:'this',msg:'',zone:null,m:150,ap:[]};if(!LIVE.url){toast('Connect the live service first');return}const au=ctlAuth();if(!au){toast('Log in as admin or department first');return isAdmin()?openPanel('live'):deptLogin()}
  state='ectl';sheet.classList.remove('ed');setChrome(false);const e=LIVE.emg&&LIVE.emg.active?LIVE.emg:null;
  if(e){sheet.innerHTML=`<div class="handle"></div><div class="row between"><h2 style="margin:0;color:#c5221f">🚨 ${e.type==='drill'?'Mock drill':'Emergency'} ACTIVE</h2><button class="iconbtn" id="ecX" aria-label="Close">✕</button></div>
   <p><b>${esc((ETYPES[e.type]||ETYPES.evac)[1])}</b> · ${e.plants==='all'?'all plants':esc(e.plants.join(', '))} · since ${fmtT(e.at)} · by ${esc(e.by)}</p>${e.msg?`<p>${esc(e.msg)}</p>`:''}
@@ -1547,7 +1619,8 @@ function emgControl(){if(!LIVE.url){toast('Connect the live service first');retu
  <div class="lbl">Danger area (routes avoid it; assembly points inside it are not used)</div>
  <div class="row"><button class="ghost" id="ecZ">${ED.zone?'📍 Marked — change':'🗺️ Mark on map'}</button>${ED.zone?`<button class="ghost" id="ecZx">Clear</button>`:''}<div class="seg" id="ecR">${[50,100,150,250,400].map(m=>`<button data-m="${m}" class="${ED.m===m?'on':''}">${m} m</button>`).join('')}</div></div>
  <div class="lbl">Assembly points to use</div>${aps.length?`<div class="row">${aps.map(p=>`<label class="chk" style="margin-right:10px"><input type="checkbox" data-ap="${esc(p.id)}" ${ED.ap.includes(p.id)?'checked':''}> ${esc(p.n)}</label>`).join('')}</div><p class="muted">None ticked = each person is sent to the nearest safe one.</p>`:'<p class="muted" style="color:#c5221f">No assembly points on this map yet — add buildings named “Assembly Point …” in the map editor.</p>'}
- <button class="danger" id="ecGo" style="width:100%;margin-top:14px;min-height:56px;font-size:18px">🚨 DECLARE ${ED.type==='drill'?'MOCK DRILL':'EMERGENCY'}</button>
+ ${ED.type?`<div class="ctx" style="margin-top:14px;background:#fce8e6;text-align:center;font-size:18px"><b>${ETYPES[ED.type][0]} ${esc(ETYPES[ED.type][1]).toUpperCase()}</b> · ${ED.plants==='all'?'all plants':esc(CUR.code)}</div>`:''}
+ <button class="danger" id="ecGo" style="width:100%;margin-top:8px;min-height:56px;font-size:18px">${ED.type?`${ETYPES[ED.type][0]} DECLARE ${ED.type==='drill'?'MOCK DRILL':esc(ETYPES[ED.type][1]).toUpperCase()}`:'👆 Choose the type above first'}</button>
  <p class="muted">Every phone with the app open gets a full-screen alert, siren and voice within about 20 seconds. Phones with the app closed are not alerted — keep using the plant siren and PA system.</p>`;
  const keep=()=>{ED.msg=$('#ecM').value};$('#ecX').onclick=home;
  sheet.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{keep();ED.type=b.dataset.t;emgControl()});
@@ -1557,7 +1630,9 @@ function emgControl(){if(!LIVE.url){toast('Connect the live service first');retu
  $('#ecZ').onclick=()=>{keep();state='ezpick';sheet.innerHTML=`<div class="row between"><h2 style="margin:4px 0">Tap the centre of the danger area</h2><button class="ghost" id="ezB">Back</button></div>`;$('#ezB').onclick=emgControl;requestAnimationFrame(()=>{layoutFloat();fitAll()})};
  const zx=$('#ecZx');if(zx)zx.onclick=()=>{keep();ED.zone=null;emgControl()};
  requestAnimationFrame(()=>{layoutFloat();buildWorld()});
- $('#ecGo').onclick=async ev=>{keep();const b=ev.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to send to ALL phones';return}b.disabled=true;
+ $('#ecGo').onclick=async ev=>{keep();const b=ev.target;if(!ED.type){toast('Choose the emergency type first');sheet.scrollTop=0;return}
+  const h=typeHint(ED.msg,ED.type);if(h&&!b.dataset.hint){b.dataset.hint=1;if(confirm(`Your message mentions “${ETYPES[h][1]}”, but the type selected is “${ETYPES[ED.type][1]}”.\n\nChange the type to ${ETYPES[h][1]}?`)){ED.type=h;emgControl();toast('Type changed to '+ETYPES[h][1]+' — check and tap DECLARE again');return}}
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent=`Tap again: send ${ETYPES[ED.type][0]} ${ETYPES[ED.type][1].toUpperCase()} to ALL phones`;return}b.disabled=true;
   const body=Object.assign({a:'emg',type:ED.type,plants:ED.plants==='all'?'all':[CUR.id],msg:ED.msg,ap:ED.ap,zone:ED.zone?{plant:CUR.id,c:ED.zone.map(v=>Math.round(v)),m:ED.m}:null},ctlAuth());
   const r=await livePost(body).catch(()=>({}));if(!r.ok){toast(r.err||'Not sent — check internet');b.disabled=false;return}toast('🚨 Declared — now tap 📲 to send it to the staff WhatsApp group');await liveSync(true);emgControl()};
  requestAnimationFrame(layoutFloat)}
